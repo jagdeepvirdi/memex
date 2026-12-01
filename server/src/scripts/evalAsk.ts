@@ -27,6 +27,7 @@ import { NOTES } from '../services/retrievalFixture.js'
 import { hashedEmbedding } from '../services/retrievalMetrics.js'
 import { stubChat } from '../services/askEvalStub.js'
 import { loadFixture } from '../services/askEvalDb.js'
+import { runPages } from '../services/askEvalPages.js'
 import {
   PERSONAL_PATH,
   QUESTIONS_PATH,
@@ -75,8 +76,12 @@ async function main(): Promise<void> {
   const live = value('live')
   const sql = flag('sql')
   const write = flag('write')
-  const modes = (value('modes') ?? (personal ? 'search,ask' : 'alone,search,ask')).split(',') as EvalMode[]
-  for (const m of modes) if (!['alone', 'search', 'ask'].includes(m)) throw new Error(`Unknown mode "${m}" (alone, search, ask)`)
+  const modes = (value('modes') ?? (personal ? 'search,ask' : 'alone,search,ask,pages')).split(',') as EvalMode[]
+  for (const m of modes) if (!['alone', 'search', 'ask', 'pages'].includes(m)) throw new Error(`Unknown mode "${m}" (alone, search, ask, pages)`)
+  if (modes.includes('pages') && (personal || sql)) {
+    if (flag('modes') || value('modes')) throw new Error('The "pages" mode builds pages in memory from the sample notes: it cannot run with --personal or --sql')
+    modes.splice(modes.indexOf('pages'), 1)
+  }
   if (personal && modes.includes('alone')) throw new Error('--personal has no "alone" mode: it would send your questions to a model with no notes')
   if (personal && write) throw new Error('--write is for the synthetic set only: a personal run is never written to the repo')
   if (personal && sql) throw new Error('--sql is for the synthetic set (it loads the sample notes); --personal reads your real library')
@@ -156,10 +161,17 @@ async function main(): Promise<void> {
     if (modes.includes('search')) search = await runSearch(ctx)
     if (modes.includes('alone')) runs.push(await runAlone(ctx))
     if (modes.includes('ask')) runs.push(await runAsk(ctx))
+    let pagesInfo = ''
+    if (modes.includes('pages')) {
+      const p = await runPages(ctx, NOTES)
+      runs.push(p.run)
+      pagesInfo = `pages: ${p.pages.length} built from the sample notes, ${p.dropped} bad lines dropped by the verifier, ${p.problems.length} citation problems, summaries reached the model in ${p.usedSummary}/${p.run.results.length} answers`
+    }
 
     console.log(`\nAsk evaluation: ${questions.length} questions, chat=${chatLabel}, retrieval=${retrieval}${personal ? ' (your library; numbers only)' : ''}`)
     if (search) console.log(describeSearch(search))
     for (const r of runs) console.log(describeRun(r))
+    if (pagesInfo) console.log(pagesInfo)
     for (const r of runs) {
       const failed = r.results.filter((x) => !x.marks.pass)
       if (failed.length === 0) continue

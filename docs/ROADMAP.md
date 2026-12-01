@@ -1,5 +1,7 @@
 # Roadmap (Phase 10)
 
+> **Phase 11 (second-brain gaps) is a separate plan, tracked in `TASKS.md`** and finished 2026-12-01: Ask evaluation, unanswered questions, profile, change history, topic pages. It is not part of the milestones below. See the README section "Memex and the second-brain pattern" and `docs/eval/ask-scores.md`.
+
 Written 2026-11-20. Inputs: `docs/PRODUCT_ASSESSMENT.md` (evidence IDs E-xx, recommendations R9-xx), `docs/RELEASE_READINESS.md` (findings F-8-xx, F-9-xx), `TASKS_CODEX.md`.
 
 **Nothing on this page is approved or in progress.** A roadmap entry is a proposal. Code changes need your explicit go-ahead for that item (section 4 records what has been authorized so far). No dates are given because the maintainer's capacity is unknown; sizes are rough and assume one person: **S** = up to a day, **M** = two to five days, **L** = one to three weeks.

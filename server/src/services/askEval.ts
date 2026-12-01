@@ -21,7 +21,7 @@ import {
 } from './askEvalMarking.js'
 import type { Item } from '../../../shared/types.js'
 
-export type EvalMode = 'alone' | 'search' | 'ask'
+export type EvalMode = 'alone' | 'search' | 'ask' | 'pages'
 
 export type Retrieve = (opts: RetrieveOptions) => Promise<RetrieveResult>
 export type Chat = NonNullable<AskDeps['chat']>
@@ -32,6 +32,8 @@ export interface EvalContext {
   /** Maps a retrieved item to the id the questions use (fixture id, or the item id for a personal set). */
   idOf: (item: Item) => string | undefined
   chat: Chat
+  /** Replaces Ask's check that a topic page may be used (the evaluation has no database to ask). */
+  pageUsable?: AskDeps['pageUsable']
 }
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -141,7 +143,7 @@ export async function runAsk(ctx: EvalContext): Promise<ModeRun> {
   const answers = new Map<string, string>()
   const sourceIds = new Map<string, string[]>()
   for (const q of ctx.questions) {
-    const res = await askKnowledge(q.question, { retrieve: ctx.retrieve, chat: ctx.chat })
+    const res = await askKnowledge(q.question, { retrieve: ctx.retrieve, chat: ctx.chat, pageUsable: ctx.pageUsable })
     const ids = res.sources.map((s) => ctx.idOf(s) ?? '?')
     answers.set(q.id, res.answer)
     sourceIds.set(q.id, ids)
@@ -186,6 +188,12 @@ export async function estimateLiveRun(
     if (modes.includes('alone')) {
       calls += 1
       chars += q.question.length + ALONE_SYSTEM.length
+    }
+    if (modes.includes('pages') && q.kind === 'multi-source') {
+      // pages are built in memory: count one more call with a prompt a little larger than the plain Ask one
+      const { items } = await ctx.retrieve({ query: q.question, limit: 10, requireVector: true })
+      calls += 1
+      chars += Math.ceil((buildAskPrompt(q.question, items).length + systemChars) * 1.2)
     }
     if (modes.includes('ask')) {
       const { items } = await ctx.retrieve({ query: q.question, limit: 10, requireVector: true })

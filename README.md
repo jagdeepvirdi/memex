@@ -454,6 +454,24 @@ Classification uses Ollama JSON mode + temperature 0 + a canonical category list
 
 ---
 
+## Memex and the "second brain" pattern
+
+A popular way to build a second brain is the "LLM wiki": raw notes in one folder, an AI-written wiki of synthesised pages in another, an index the AI reads first, a log of what changed, a list of questions it could not answer, and a few questions with known answers to check it all. Memex follows the same ideas, but keeps everything in a database instead of plain files:
+
+| The pattern | In Memex | What is different |
+|---|---|---|
+| Raw sources the AI never edits | Your items (notes, links, imports) | They are database rows. The AI classifies them but you can see and undo what it changed |
+| A wiki of synthesised pages | **Topic pages**: a cited summary of a category, a person, a place or a tag, built only when you press the button | Every line must point at a note it really rests on or it is removed. A page waits for your approval, flags itself when its notes change, and Ask only uses approved, current pages, ranked below your own notes |
+| An index read first | Hybrid search (70% meaning, 30% words) over everything | Retrieval instead of one index file, so it keeps working at thousands of notes |
+| A log, with approval | **Change history** on every item: who changed what (you, an AI model, an import), with Restore | Per item, in the database, last 20 changes. Encrypted items are never recorded |
+| A list of gaps | **Questions your notes can't answer yet**: Ask says "Not in your library yet", keeps the question, and flags it when a new note probably answers it | Matching is by words on your machine; the question text is never sent to an AI |
+| A file about you and what you are working on | **Settings > Profile**: "about me" and "this week" | Used by Ask, Insights and the Digest. A cloud AI sees it only if you switch that on |
+| Questions with known answers | **`npm run eval:ask`**: 25 invented questions, with and without notes, marked by plain rules | Your own set can be scored against your own library without anything leaving the machine |
+
+What Memex deliberately does not do: replace the database with Markdown files, let an AI rewrite your items without your approval, or send your library to a cloud AI without your say-so. The numbers so far are in `docs/eval/ask-scores.md`, with an honest note on what they cannot tell yet.
+
+---
+
 ## Ask Your Knowledge (`/ask`)
 
 Local RAG pipeline:
@@ -461,7 +479,8 @@ Local RAG pipeline:
 1. The question is embedded with the active embedding model (local `nomic-embed-text` by default)
 2. Top 10 relevant notes retrieved via hybrid search (70% semantic + 30% full-text)
 3. Your chosen AI (Ollama by default) synthesizes a cited answer from your notes only
-4. Sources shown alongside the answer. If semantic search is unavailable (for example Strict Local Mode with cloud embeddings), Ask falls back to keyword matching and says so
+4. Approved, up-to-date topic pages can join as labelled "summary" sources after your own notes; when your notes do not answer, Ask says so and keeps the question on a list (see below)
+5. Sources shown alongside the answer. If semantic search is unavailable (for example Strict Local Mode with cloud embeddings), Ask falls back to keyword matching and says so
 
 ---
 
