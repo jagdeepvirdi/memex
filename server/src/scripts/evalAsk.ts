@@ -28,6 +28,7 @@ import { hashedEmbedding } from '../services/retrievalMetrics.js'
 import { stubChat } from '../services/askEvalStub.js'
 import { loadFixture } from '../services/askEvalDb.js'
 import { runPages } from '../services/askEvalPages.js'
+import { withBackoff } from '../services/askEvalRetry.js'
 import {
   PERSONAL_PATH,
   QUESTIONS_PATH,
@@ -109,8 +110,12 @@ async function main(): Promise<void> {
 
   let chat: Chat = async (prompt) => stubChat(prompt)
   if (live) {
+    // A busy provider (503/429) is waited for, up to about four minutes per call, so one spike does not end a 50-call run.
     chat = (prompt, system, opts) =>
-      aiChat(prompt, system, undefined, undefined, undefined, { ...opts, provider: live as ProviderId, userInitiated: true })
+      withBackoff(
+        () => aiChat(prompt, system, undefined, undefined, undefined, { ...opts, provider: live as ProviderId, userInitiated: true }),
+        { onRetry: ({ attempt, waitMs }) => console.log(`  ${live} is busy; waiting ${waitMs / 1000}s (retry ${attempt})`) },
+      )
   }
 
   // ── retrieval ───────────────────────────────────────────────────────────────
