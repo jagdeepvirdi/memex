@@ -24,6 +24,7 @@ import {
   reprocessBulkItems,
   type ItemRow,
 } from '../services/itemService.js'
+import { trackRevision, aiActor, listRevisions, restoreRevision } from '../services/itemRevisions.js'
 import { embedAndStoreItem, clearEmbeddingSkip, activeEmbeddingId } from '../services/embeddingService.js'
 import { extractAndLinkEntities } from '../services/entityService.js'
 import { queueRecipeExtraction } from '../services/autoRecipe.js'
@@ -771,7 +772,8 @@ router.post('/:id/apply-extraction/:extractionId', async (req, res) => {
     }
     const ext = extRows[0]
 
-    // Apply to item
+    // Apply to item (a tracked change: the user can go back)
+    await trackRevision(client, req.params.id, aiActor(ext.model), async () => {
     await client.query(
       `UPDATE items
        SET type=$1, title=$2, structured=$3, extraction_model=$4, confidence=$5, updated_at=NOW()
@@ -781,6 +783,7 @@ router.post('/:id/apply-extraction/:extractionId', async (req, res) => {
     if (ext.tags?.length > 0) await setItemTags(client, req.params.id, ext.tags)
     if (ext.categories?.length > 0) await setItemCategories(client, req.params.id, ext.categories)
     await extractAndLinkEntities(client, req.params.id, ext.type, ext.structured)
+    })
 
     // Update applied flags
     await client.query('UPDATE item_extractions SET applied = FALSE WHERE item_id = $1', [req.params.id])
@@ -1186,6 +1189,48 @@ router.get('/:id', async (req, res) => {
   }
 })
 
+// ── History (Phase 11, S4) ────────────────────────────────────────────────────
+
+const REVISION_ID = z.guid()
+
+router.get('/:id/history', async (req, res) => {
+  const id = z.guid().safeParse(req.params.id)
+  if (!id.success) return res.status(400).json({ error: 'Invalid id' })
+  const client = await pool.connect()
+  try {
+    res.json(await listRevisions(client, id.data))
+  } catch (err) {
+    logger.error(err, 'GET /api/items/:id/history error')
+    res.status(500).json({ error: 'Failed to load the history' })
+  } finally {
+    client.release()
+  }
+})
+
+router.post('/:id/history/:revId/restore', async (req, res) => {
+  const id = z.guid().safeParse(req.params.id)
+  const revId = REVISION_ID.safeParse(req.params.revId)
+  if (!id.success || !revId.success) return res.status(400).json({ error: 'Invalid id' })
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const out = await restoreRevision(client, id.data, revId.data)
+    if (!out.ok) {
+      await client.query('ROLLBACK')
+      return res.status(out.status).json({ error: out.error })
+    }
+    await client.query('COMMIT')
+    void embedAndStoreItem(out.item) // the text may have changed: embed it again (failure-soft)
+    res.json(out.item)
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined)
+    logger.error(err, 'POST /api/items/:id/history/:revId/restore error')
+    res.status(500).json({ error: 'Failed to restore' })
+  } finally {
+    client.release()
+  }
+})
+
 // ── PUT /api/items/:id ────────────────────────────────────────────────────────
 
 router.put('/:id', async (req, res) => {
@@ -1211,6 +1256,7 @@ router.put('/:id', async (req, res) => {
       return
     }
 
+    await trackRevision(client, req.params.id, 'user', async () => {
     const updates: string[] = []
     const params: unknown[] = []
     let p = 1
@@ -1248,6 +1294,7 @@ router.put('/:id', async (req, res) => {
           await extractAndLinkEntities(client, req.params.id, updated.type, updated.structured);
        }
     }
+    })
 
     await client.query('COMMIT')
 

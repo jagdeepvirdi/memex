@@ -38,7 +38,7 @@ describe('listMigrationFiles', () => {
   it('finds the real migrations, starting at 001 and including the newest', async () => {
     const files = await listMigrationFiles(MIGRATIONS_DIR)
     expect(files[0]).toMatch(/^001_/)
-    expect(files.some((f) => f.startsWith('027_'))).toBe(true)
+    expect(files.some((f) => f.startsWith('028_'))).toBe(true)
     expect(files).toEqual([...files].sort())
   })
 })

@@ -54,7 +54,7 @@ jobs:
       - name: Retrieval benchmark and Ask evaluation (synthetic notes, rolled back)
         run: |
           npm run migrate
-          npx vitest --run retrievalBenchmark askEval.realdb gapService.realdb
+          npx vitest --run retrievalBenchmark askEval.realdb gapService.realdb itemRevisions.realdb
         env:
           JWT_SECRET: ci-test-secret-do-not-use-in-prod
           DATABASE_URL: postgresql://memex:memex@localhost:5432/memex

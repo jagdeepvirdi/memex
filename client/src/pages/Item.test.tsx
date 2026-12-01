@@ -53,6 +53,8 @@ vi.mock('../lib/api', () => ({
   migrateToVault: vi.fn(),
   fetchItemExtractions: (...a: any[]) => mockFetchItemExtractions(...a),
   applyExtraction: vi.fn(),
+  fetchItemHistory: () => Promise.resolve([]),
+  restoreItemRevision: vi.fn(),
   reClassifyItem: vi.fn(),
   setReminder: vi.fn(),
   shareItem: vi.fn(),

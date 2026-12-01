@@ -1,4 +1,4 @@
--- Memex — canonical schema reference (reflects all 27 migrations)
+-- Memex — canonical schema reference (reflects all 28 migrations)
 -- This file is documentation only. The live DB is built by running migrations in order:
 --   npm run migrate
 -- Do not run this file directly against the DB.
@@ -192,6 +192,18 @@ CREATE TABLE IF NOT EXISTS ask_gaps (
   answered_by_item_id UUID        REFERENCES items(id) ON DELETE SET NULL
 );
 CREATE INDEX IF NOT EXISTS idx_ask_gaps_status ON ask_gaps (status, last_asked_at DESC);
+
+-- ── Change history (migration 028) ────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS item_revisions (
+  id             UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_id        UUID        NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  actor          TEXT        NOT NULL,
+  changed_fields TEXT[]      NOT NULL,
+  before         JSONB       NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_item_revisions_item ON item_revisions (item_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_item_revisions_actor ON item_revisions (actor, created_at DESC);
 
 -- ── Password Vault ────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS vault_items (

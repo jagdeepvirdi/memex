@@ -7,6 +7,7 @@
 // is watching.
 
 import { pool } from '../db/client.js'
+import { trackRevision, aiActor } from './itemRevisions.js'
 import { explainItem, type ExplainProgress } from './explainService.js'
 import { describeActionError } from './actionErrors.js'
 import { reportJobProgress, completeJob, failJob, cancelJob } from './ingestJobs.js'
@@ -65,13 +66,26 @@ export async function runExplainJob(input: ExplainJobInput): Promise<void> {
       return
     }
 
-    await pool.query(
-      `UPDATE items
-         SET structured = jsonb_set(COALESCE(structured, '{}'::jsonb), '{explanation}', $1::jsonb),
-             extraction_model = $2, updated_at = NOW()
-       WHERE id = $3 AND deleted_at IS NULL`,
-      [JSON.stringify(explanation), explanation.model, itemId],
-    )
+    // The explanation is saved inside the item's `structured`, so it is a tracked change (the user can go back).
+    const client = await pool.connect()
+    try {
+      await client.query('BEGIN')
+      await trackRevision(client, itemId, aiActor(explanation.model), async () => {
+        await client.query(
+          `UPDATE items
+             SET structured = jsonb_set(COALESCE(structured, '{}'::jsonb), '{explanation}', $1::jsonb),
+                 extraction_model = $2, updated_at = NOW()
+           WHERE id = $3 AND deleted_at IS NULL`,
+          [JSON.stringify(explanation), explanation.model, itemId],
+        )
+      })
+      await client.query('COMMIT')
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined)
+      throw err
+    } finally {
+      client.release()
+    }
     await completeJob(jobId, { itemId, model: explanation.model } satisfies ExplainJobDetails)
   } catch (err) {
     // A user cancel surfaces as an aborted call (an AbortError or a provider "timeout"): that is not a failure.

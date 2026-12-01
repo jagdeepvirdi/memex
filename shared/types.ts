@@ -435,6 +435,17 @@ export interface AskResponse {
   gapId?: string
 }
 
+/** One entry of an item's change history (Phase 11, S4): the values BEFORE a change, for the fields that changed. */
+export interface ItemRevision {
+  id: string
+  itemId: string
+  createdAt: string
+  /** 'user' | 'ai:<provider:model>' | 'import:<kind>' | 'system' */
+  actor: string
+  changedFields: Array<'title' | 'type' | 'content' | 'structured' | 'categories' | 'tags'>
+  before: Record<string, unknown>
+}
+
 /** The user's "about me" and "this week" texts (Phase 11, S3). */
 export interface Profile {
   about: string

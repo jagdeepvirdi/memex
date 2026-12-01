@@ -14,6 +14,7 @@ import ItemAiActions, { DerivedFromLink } from '../components/item/ItemAiActions
 import { AiBadge, ReClassifyControl } from '../components/item/AiProvenance'
 import ConnectedEntities from '../components/item/ConnectedEntities'
 import GithubMeta from '../components/item/GithubMeta'
+import ItemHistory from '../components/item/ItemHistory'
 import type { AiProviderId } from '../lib/api'
 import type { Item, ItemExtraction, ItemPriority, LinkSummary, RepoData } from '../../../shared/types'
 
@@ -702,6 +703,9 @@ export default function ItemPage() {
               )}
             </div>
           )}
+
+          {/* Change history: who changed this item, with Restore */}
+          {item && !item.encrypted && <ItemHistory item={item} onRestored={setItem} />}
 
           {/* Extraction History */}
           {(extractions.length > 0 || item) && (

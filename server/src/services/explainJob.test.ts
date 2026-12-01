@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-vi.mock('../db/client', () => ({ pool: { query: vi.fn() } }))
+const mockClient = vi.hoisted(() => ({ query: vi.fn(), release: vi.fn() }))
+vi.mock('../db/client', () => ({ pool: { query: vi.fn(), connect: vi.fn().mockResolvedValue(mockClient) } }))
 vi.mock('./explainService', async orig => ({ ...(await orig<typeof import('./explainService')>()), explainItem: vi.fn() }))
 vi.mock('./ingestJobs', () => ({
   reportJobProgress: vi.fn().mockResolvedValue(undefined),
@@ -31,6 +32,8 @@ const EXPLANATION = {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(pool.query).mockResolvedValue({ rows: [] } as never)
+  mockClient.query.mockReset()
+  mockClient.query.mockResolvedValue({ rows: [] })
   vi.mocked(explainItem).mockResolvedValue(EXPLANATION as never)
 })
 
@@ -54,7 +57,8 @@ describe('runExplainJob — success', () => {
 
   it('saves the explanation on the item (keeping its other fields) with the model, then completes the job', async () => {
     await runExplainJob(INPUT)
-    const [sql, params] = vi.mocked(pool.query).mock.calls[0]
+    // the save runs in a transaction on one connection (so the change can be tracked in the item's history)
+    const [sql, params] = mockClient.query.mock.calls.find(c => /UPDATE items/.test(String(c[0])))!
     expect(sql).toContain("jsonb_set(COALESCE(structured, '{}'::jsonb), '{explanation}'")
     expect(sql).toMatch(/deleted_at IS NULL/)
     expect(params).toEqual([JSON.stringify(EXPLANATION), 'ollama:llama3.2', 'item-1'])
@@ -63,7 +67,7 @@ describe('runExplainJob — success', () => {
     expect(completeJob).toHaveBeenCalledWith('job-1', { itemId: 'item-1', model: 'ollama:llama3.2' })
     expect(failJob).not.toHaveBeenCalled()
     // saved before the job is marked complete, so a poller that sees "completed" always finds the explanation
-    expect(vi.mocked(pool.query).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(completeJob).mock.invocationCallOrder[0])
+    expect(mockClient.query.mock.invocationCallOrder.at(-1)!).toBeLessThan(vi.mocked(completeJob).mock.invocationCallOrder[0])
   })
 
   it('reports progress on the job row as the explainer reports it, including the item id for the UI', async () => {
@@ -93,7 +97,7 @@ describe('runExplainJob — success', () => {
   })
 
   it('still completes if the item was deleted meanwhile (the update simply changes nothing)', async () => {
-    vi.mocked(pool.query).mockResolvedValue({ rows: [], rowCount: 0 } as never)
+    mockClient.query.mockResolvedValue({ rows: [], rowCount: 0 })
     await runExplainJob(INPUT)
     expect(completeJob).toHaveBeenCalledTimes(1)
   })
@@ -140,7 +144,7 @@ describe('runExplainJob — failure is recorded on the job, never thrown', () =>
   })
 
   it('fails the job if saving the explanation fails', async () => {
-    vi.mocked(pool.query).mockRejectedValue(new Error('disk full'))
+    mockClient.query.mockImplementation(async (sql: string) => { if (/UPDATE items/.test(String(sql))) throw new Error('disk full'); return { rows: [] } })
     await runExplainJob(INPUT)
     expect(failJob).toHaveBeenCalledTimes(1)
     expect(completeJob).not.toHaveBeenCalled()

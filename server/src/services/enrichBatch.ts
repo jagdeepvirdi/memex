@@ -5,6 +5,7 @@
 // item and reported in the job's `details` rather than silently leaving items pending.
 
 import pLimit from 'p-limit'
+import { trackRevision, aiActor } from './itemRevisions.js'
 import { pool } from '../db/client.js'
 import { classify } from './classifier.js'
 import { cloudSafe } from './cloudSafe.js'
@@ -139,7 +140,8 @@ export async function classifyAndUpdateBatch(
           )
 
           if (!isReviewed) {
-            // Apply extraction to live item
+            // Apply extraction to live item (tracked, except the very first classification of an import)
+            await trackRevision(client, id, aiActor(result.model), async () => {
             await client.query(
               `UPDATE items SET type=$1, title=$2, structured=$3, extraction_model=$4, updated_at=NOW(), confidence=$5,
                                 intent=COALESCE($7, intent)
@@ -150,6 +152,7 @@ export async function classifyAndUpdateBatch(
             if (allTags.length > 0) await setItemTags(client, id, allTags)
             if (result.categories.length > 0) await setItemCategories(client, id, result.categories)
             await extractAndLinkEntities(client, id, result.type, structuredWithSummary)
+            }, { skipIfUnclassified: true })
 
             if (foundPlaces.places.length > 0) {
               const named = (result.structured as { name?: unknown }).name

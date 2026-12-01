@@ -24,6 +24,7 @@ import type {
   AskGap,
   AskGapStatus,
   Profile,
+  ItemRevision,
 } from '../../../shared/types'
 import { toast } from 'sonner'
 import { useAuthStore } from '../store/authStore'
@@ -322,6 +323,14 @@ export async function fetchGaps(): Promise<AskGap[]> {
 
 export async function updateGap(id: string, status: AskGapStatus, answeredByItemId?: string | null): Promise<AskGap> {
   return apiFetch<AskGap>(`/gaps/${id}`, { method: 'PUT', body: JSON.stringify({ status, answeredByItemId }) })
+}
+
+export async function fetchItemHistory(id: string): Promise<ItemRevision[]> {
+  return apiFetch<ItemRevision[]>(`/items/${id}/history`)
+}
+
+export async function restoreItemRevision(id: string, revisionId: string): Promise<Item> {
+  return apiFetch<Item>(`/items/${id}/history/${revisionId}/restore`, { method: 'POST' })
 }
 
 export async function fetchProfile(): Promise<Profile> {

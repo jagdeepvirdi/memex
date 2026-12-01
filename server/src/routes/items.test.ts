@@ -309,10 +309,13 @@ describe('PUT /api/items/:id', () => {
 
   it('returns 200 with updated item', async () => {
     const updated = { ...ITEM_ROW, title: 'New title' }
-    mockClient([
+    const client = mockClient([
       null,                          // BEGIN
       { rows: [{ id: 'item-1' }] }, // SELECT id — found
+      { rows: [ITEM_ROW] },          // history: the item before
       null,                          // UPDATE items
+      { rows: [updated] },           // history: the item after
+      null, null, null, null,        // history: SAVEPOINT, INSERT revision, prune, RELEASE
       null,                          // COMMIT
       { rows: [updated] },           // fetchItem
     ])
@@ -324,6 +327,11 @@ describe('PUT /api/items/:id', () => {
 
     expect(res.status).toBe(200)
     expect(res.body.title).toBe('New title')
+    // the change was recorded in the item's history by the user, with the old title
+    const insert = client.query.mock.calls.find(c => /INSERT INTO item_revisions/.test(String(c[0])))!
+    expect(insert[1][1]).toBe('user')
+    expect(insert[1][2]).toEqual(['title'])
+    expect(JSON.parse(insert[1][3])).toEqual({ title: ITEM_ROW.title })
   })
 })
 
