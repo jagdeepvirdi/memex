@@ -5,6 +5,7 @@ vi.mock('react-router-dom', () => ({
   Link: ({ children, to, ...rest }: any) => <a href={to} {...rest}>{children}</a>,
 }))
 vi.mock('../../lib/api', () => ({ fetchItemEntities: vi.fn() }))
+vi.mock('../topics/BuildTopicPage', () => ({ default: () => <div data-testid="build-topic" /> }))
 
 import ConnectedEntities, { roleLabel } from './ConnectedEntities'
 import { fetchItemEntities } from '../../lib/api'

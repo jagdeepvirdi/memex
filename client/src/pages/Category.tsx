@@ -6,6 +6,7 @@ import { AppHeader } from '../components/AppHeader'
 import ItemCard from '../components/cards/ItemCard'
 import { CardSkeleton } from '../components/Skeleton'
 import { fetchItems, apiFetch } from '../lib/api'
+import BuildTopicPage from '../components/topics/BuildTopicPage'
 import type { Item, Category } from '../../../shared/types'
 
 type SortOption = 'newest' | 'oldest' | 'alpha' | 'type'
@@ -104,6 +105,7 @@ export default function CategoryPage() {
 
         <div className="px-4 py-6 sm:px-6 md:p-10 xl:p-12 max-w-7xl mx-auto w-full flex-1 flex flex-col gap-5">
           {category && <nav aria-label="Category path" className="text-xs text-ink-muted"><Link to="/" className="hover:text-accent">Library</Link><span className="mx-2" aria-hidden="true">/</span><span aria-current="page" className="text-ink">{category.name}</span></nav>}
+          {category && !loading && !loadError && total > 0 && <BuildTopicPage scope={{ kind: 'category', name: category.name }} label={category.name} />}
           {loading ? (
             <div role="status" aria-label="Loading category items" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                {[...Array(6)].map((_, i) => <CardSkeleton key={i} />)}

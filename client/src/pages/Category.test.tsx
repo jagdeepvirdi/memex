@@ -10,6 +10,7 @@ vi.mock('react-router-dom', () => ({
   Link: ({ children, to }: any) => <a href={to}>{children}</a>,
 }))
 
+vi.mock('../components/topics/BuildTopicPage', () => ({ default: () => <div data-testid="build-topic" /> }))
 vi.mock('../components/sidebar/Sidebar', () => ({
   default: () => <div data-testid="sidebar" />,
 }))

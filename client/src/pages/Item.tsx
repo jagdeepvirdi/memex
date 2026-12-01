@@ -15,6 +15,7 @@ import { AiBadge, ReClassifyControl } from '../components/item/AiProvenance'
 import ConnectedEntities from '../components/item/ConnectedEntities'
 import GithubMeta from '../components/item/GithubMeta'
 import ItemHistory from '../components/item/ItemHistory'
+import TopicPagePanel from '../components/topics/TopicPagePanel'
 import type { AiProviderId } from '../lib/api'
 import type { Item, ItemExtraction, ItemPriority, LinkSummary, RepoData } from '../../../shared/types'
 
@@ -569,6 +570,8 @@ export default function ItemPage() {
             <div className="p-4 sm:p-8 flex-1">
                {isEditing ? (
                  <Editor key={`${item.id}-edit`} content={editedContent} onChange={setEditedContent} />
+               ) : (item.structured as { topicPage?: unknown } | null)?.topicPage ? (
+                 <TopicPagePanel item={item} onChanged={setItem} />
                ) : (
                  <Editor key={`${item.id}-readonly-${item.updatedAt}`} content={item.content} onChange={() => {}} readOnly />
                )}

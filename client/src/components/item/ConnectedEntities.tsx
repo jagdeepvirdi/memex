@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Network, User, Building2, MapPin, GitBranch } from 'lucide-react'
 import { fetchItemEntities } from '../../lib/api'
+import BuildTopicPage from '../topics/BuildTopicPage'
 import type { ConnectedEntity, EntityType } from '../../../../shared/types'
 
 const ROLE_LABEL: Record<string, string> = {
@@ -66,6 +67,7 @@ export default function ConnectedEntities({ itemId }: { itemId: string }) {
                 {e.total === 0 ? 'no other items' : `${e.total} other item${e.total === 1 ? '' : 's'}`}
               </span>
             </div>
+            {e.total >= 2 && <BuildTopicPage scope={{ kind: 'entity', id: e.id, name: e.name }} label={e.name} compact />}
             {e.others.length > 0 && (
               <ul className="pl-5 flex flex-col gap-1">
                 {e.others.map(o => (

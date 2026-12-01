@@ -8,7 +8,7 @@ const POLL_MS = 1500
 /** Give up on a job whose status cannot be read this many times in a row (server down). */
 const MAX_POLL_FAILURES = 5
 
-export type ActionJobKind = 'explain' | 'extract-recipe'
+export type ActionJobKind = 'explain' | 'extract-recipe' | 'topic-page'
 
 export interface JobRun {
   running: boolean
@@ -33,6 +33,10 @@ const MESSAGES: Record<ActionJobKind, { failed: string; couldNotShow: string }> 
     failed: 'Failed to extract recipe',
     couldNotShow: 'The job finished, but the result could not be loaded. Refresh the page.',
   },
+  'topic-page': {
+    failed: 'Failed to build the topic page',
+    couldNotShow: 'The page was built, but could not be opened. Look for it in your library.',
+  },
 }
 const LOST_CONTACT = 'Lost contact with the server while working. Check the item in a moment — it may still finish.'
 
@@ -44,6 +48,13 @@ export function describeJobStage(kind: ActionJobKind, job: Pick<IngestJobStatus,
       case 'reading': return 'Reading the transcript…'
       case 'summarising': return d.part && d.parts ? `Summarising part ${d.part} of ${d.parts}…` : 'Summarising…'
       case 'writing': return 'Writing the explanation…'
+    }
+  } else if (kind === 'topic-page') {
+    switch (d?.stage) {
+      case 'reading': return 'Choosing the notes…'
+      case 'writing': return 'Writing the page…'
+      case 'checking': return 'Checking every line against its note…'
+      case 'saving': return 'Saving the page…'
     }
   } else {
     switch (d?.stage) {

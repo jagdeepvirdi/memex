@@ -333,6 +333,31 @@ export async function restoreItemRevision(id: string, revisionId: string): Promi
   return apiFetch<Item>(`/items/${id}/history/${revisionId}/restore`, { method: 'POST' })
 }
 
+// ── Topic pages (Phase 11, S5) ───────────────────────────────────────────────
+
+export type TopicScope =
+  | { kind: 'category'; name: string }
+  | { kind: 'tag'; name: string }
+  | { kind: 'entity'; id: string; name?: string }
+
+export interface TopicEstimate { sources: number; leftOut: number; characters: number; approxTokens: number; cloud: boolean }
+export interface TopicStatus { scope: TopicScope; generatedAt: string; stale: boolean; changed: number; removed: number; added: number }
+
+/** The same key the server uses to find "the page for this scope". */
+export const topicScopeKey = (s: TopicScope): string => (s.kind === 'entity' ? `entity:${s.id}` : `${s.kind}:${s.name.trim().toLowerCase()}`)
+
+export async function estimateTopicPage(scope: TopicScope): Promise<TopicEstimate> {
+  return apiFetch<TopicEstimate>('/topics/estimate', { method: 'POST', body: JSON.stringify({ scope }) })
+}
+
+export async function generateTopicPage(scope: TopicScope): Promise<{ jobId: string }> {
+  return apiFetch<{ jobId: string }>('/topics/generate', { method: 'POST', body: JSON.stringify({ scope }) })
+}
+
+export async function fetchTopicStatus(id: string): Promise<TopicStatus> {
+  return apiFetch<TopicStatus>(`/topics/status/${id}`)
+}
+
 export async function fetchProfile(): Promise<Profile> {
   return apiFetch<Profile>('/profile')
 }
@@ -580,7 +605,7 @@ export interface IngestJobStatus {
     failed?: Array<{ itemId: string; title: string; error: string }>
     /** Explain jobs: which item, and where the work has got to. */
     itemId?: string
-    stage?: 'reading' | 'summarising' | 'writing' | 'checking' | 'extracting' | 'items' | 'entities'
+    stage?: 'reading' | 'summarising' | 'writing' | 'checking' | 'extracting' | 'items' | 'entities' | 'saving'
     part?: number
     parts?: number
     model?: string
@@ -594,6 +619,10 @@ export interface IngestJobStatus {
     reason?: string
     recipeId?: string
     confidence?: number
+    /** Topic page jobs, once completed: the page, or why there is none (`no_sources` / `not_enough`). */
+    kept?: number
+    dropped?: number
+    leftOut?: number
   }
 }
 

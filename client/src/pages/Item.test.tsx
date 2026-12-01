@@ -48,6 +48,7 @@ vi.mock('../lib/crypto', () => ({
 const mockApiFetch = vi.fn()
 const mockFetchItemExtractions = vi.fn()
 const mockUpdateItem = vi.fn()
+vi.mock('../components/topics/BuildTopicPage', () => ({ default: () => <div data-testid="build-topic" /> }))
 vi.mock('../lib/api', () => ({
   apiFetch: (...a: any[]) => mockApiFetch(...a),
   migrateToVault: vi.fn(),
