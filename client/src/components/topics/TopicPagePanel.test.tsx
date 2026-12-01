@@ -60,6 +60,13 @@ describe('TopicPagePanel', () => {
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
   })
 
+  it('an approved page that has gone stale says Ask is not using it, not that Ask can', async () => {
+    mockStatus.mockResolvedValue({ stale: true, changed: 1, removed: 0, added: 0 })
+    render(<TopicPagePanel item={item({ reviewed: true })} onChanged={vi.fn()} />)
+    expect(await screen.findByText(/ask is not using this page/i)).toBeInTheDocument()
+    expect(screen.queryByText(/ask can use this page as a summary/i)).toBeNull()
+  })
+
   it('a stale page shows what changed with Regenerate, which starts the job for the same scope', async () => {
     mockStatus.mockResolvedValue({ stale: true, changed: 1, removed: 0, added: 2 })
     mockGenerate.mockResolvedValue({ jobId: 'j9' })

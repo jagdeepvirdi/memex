@@ -73,7 +73,9 @@ export default function TopicPagePanel({ item, onChanged }: { item: Item; onChan
   return (
     <div className="flex flex-col gap-5">
       {item.reviewed
-        ? <p className="flex items-center gap-2 text-xs text-emerald-300"><BadgeCheck size={14} />Approved. Ask can use this page as a summary, ranked below your own notes.</p>
+        ? status?.stale
+          ? <p className="flex items-center gap-2 text-xs text-amber-200"><BadgeCheck size={14} />Approved, but Ask is not using this page while the notes behind it have changed. Regenerate it to bring it up to date.</p>
+          : <p className="flex items-center gap-2 text-xs text-emerald-300"><BadgeCheck size={14} />Approved. Ask can use this page as a summary, ranked below your own notes.</p>
         : (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-200">
             <span>AI-written, not yet approved. Ask does not use it. Check the lines against their notes, then approve.</span>
