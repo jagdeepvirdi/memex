@@ -7,6 +7,8 @@ import { anotherAiJobRunning, AI_JOB_BUSY_MESSAGE, TOPIC_PAGE_JOB_KIND } from '.
 import { createJob, saveJobDetails } from '../services/ingestJobs.js'
 import { estimateTopicPage, scopeKey, type TopicScope } from '../services/topicPage.js'
 import { runTopicPageJob } from '../services/topicPageJob.js'
+import { readTopicPage, topicPageStatus } from '../services/topicPageStatus.js'
+import { pool } from '../db/client.js'
 import logger from '../lib/logger.js'
 
 // Topic pages (Phase 11, S5). Only when the user presses a button (decision D3). Behind the normal login; NOT in MCP_ROUTES.
@@ -63,6 +65,21 @@ router.post('/generate', limiter, async (req, res) => {
     res.status(202).json({ jobId })
   } catch (err) {
     fail(res, err, 'POST /api/topics/generate error')
+  }
+})
+
+// Is this topic page still up to date? Worked out now, from the notes as they are (no background job).
+router.get('/status/:id', async (req, res) => {
+  const id = z.guid().safeParse(req.params.id)
+  if (!id.success) return res.status(400).json({ error: 'Invalid id' })
+  try {
+    const { rows } = await pool.query<{ structured: unknown }>('SELECT structured FROM items WHERE id = $1 AND deleted_at IS NULL', [id.data])
+    if (rows.length === 0) return res.status(404).json({ error: 'Item not found' })
+    const page = readTopicPage(rows[0].structured)
+    if (!page) return res.status(404).json({ error: 'This item is not a topic page' })
+    res.json({ scope: page.scope, generatedAt: page.generatedAt, ...(await topicPageStatus(page)) })
+  } catch (err) {
+    fail(res, err, 'GET /api/topics/status error')
   }
 })
 

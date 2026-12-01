@@ -15,6 +15,7 @@ import { anotherAiJobRunning } from '../services/actionJobs'
 import { createJob, saveJobDetails } from '../services/ingestJobs'
 import { estimateTopicPage } from '../services/topicPage'
 import { runTopicPageJob } from '../services/topicPageJob'
+import { pool } from '../db/client'
 import { AiProviderError } from '../services/ai'
 
 let AUTH = ''
@@ -70,5 +71,24 @@ describe('topic page routes', () => {
     const bad = await request(app).post('/api/topics/estimate').set('Authorization', AUTH).send({ scope: { kind: 'tag', name: 'thai' }, provider: 'claude' })
     expect(bad.status).toBeGreaterThanOrEqual(400)
     expect(bad.status).toBeLessThan(500)
+  })
+})
+
+describe('GET /api/topics/status/:id', () => {
+  const ID = '3f2b8c1e-0000-4000-8000-000000000001'
+  const get = (id = ID) => request(app).get(`/api/topics/status/${id}`).set('Authorization', AUTH)
+
+  it('needs a login and a valid id', async () => {
+    expect((await request(app).get(`/api/topics/status/${ID}`)).status).toBe(401)
+    expect((await get('nope')).status).toBe(400)
+  })
+
+  it('404s a missing item and an item that is not a topic page', async () => {
+    vi.mocked(pool.query).mockResolvedValueOnce({ rows: [] } as never)
+    expect((await get()).status).toBe(404)
+    vi.mocked(pool.query).mockResolvedValueOnce({ rows: [{ structured: {} }] } as never)
+    const res = await get()
+    expect(res.status).toBe(404)
+    expect(res.body.error).toMatch(/not a topic page/)
   })
 })
