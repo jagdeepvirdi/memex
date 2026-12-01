@@ -7,6 +7,7 @@ All notable changes to Memex are documented here.
 ## [Unreleased]
 
 ### Added
+- **Ask evaluation.** `npm run eval:ask` scores Ask on 25 invented questions (facts, answers that need two notes, and questions whose answer is NOT in the notes) in three modes: no notes, search only, and the full pipeline. Answers are marked by plain rules, a stand-in model needs no AI, and a real model can be tried on request. Your own questions can be scored against your own library without leaving the machine. CI runs it next to the retrieval benchmark.
 - **Save for later (phone outbox).** Links and notes can be kept on the phone while the computer is off or out of reach, listed under an "N waiting" button, and sent by themselves (app opened, network back, new item, slowing timer) through the normal capture flow, so places, repo stats and recipes are picked up too. Nothing is removed until Memex confirms it; duplicates are not saved twice.
 - **Same note, saved once.** Capturing text now also checks for a note with exactly the same words (spaces and line breaks ignored) and offers it as "you already have this", even when it has not been embedded yet, so a send that is retried from the phone does not create a second copy.
 - **Share to Memex while it is unreachable.** A link or text shared from another app is kept for later automatically when Memex cannot be reached, instead of opening a capture panel that cannot save.

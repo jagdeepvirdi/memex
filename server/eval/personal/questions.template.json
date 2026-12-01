@@ -1,0 +1,8 @@
+{
+  "_comment": "Copy this file to questions.json in the same folder (it is git-ignored) and write questions about YOUR library whose answers you already know. Run: npm run eval:ask -- --personal (server folder). Same rules as server/eval/ask/questions.json, but expectedSourceIds are real item ids (the id in the item's address, /items/<id>). Keep at least two 'unknown' questions: things you are sure are NOT in your notes. Run it with the default settings first: the stub model and keyword search keep everything on this machine.",
+  "questions": [
+    { "id": "p01", "kind": "fact", "question": "A question whose answer is in exactly one of your notes", "mustContain": ["a word or number from the answer"], "expectedSourceIds": ["00000000-0000-0000-0000-000000000000"] },
+    { "id": "p02", "kind": "multi-source", "question": "A question that needs two of your notes", "mustContain": ["from the first note", "from the second note"], "expectedSourceIds": ["00000000-0000-0000-0000-000000000000", "00000000-0000-0000-0000-000000000000"] },
+    { "id": "p03", "kind": "unknown", "question": "Something you are sure is not in your notes", "mustContain": [], "expectedSourceIds": [] }
+  ]
+}

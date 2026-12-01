@@ -1,0 +1,32 @@
+{
+  "_comment": "Synthetic questions over the notes in server/src/services/retrievalFixture.ts (ids n01..n24). Written before any change to Ask. kinds: fact (one note answers it), multi-source (two notes are needed), unknown (the notes do NOT hold the answer: the right reply is 'not known' with no citation). mustContain: every entry must appear in the answer (case and punctuation ignored); use | inside an entry for alternatives. decoy: an unknown question that shares words with a real note, to catch an answer made up from a nearby note.",
+  "questions": [
+    { "id": "f01", "kind": "fact", "question": "How long do I bake the lemon olive oil cake?", "mustContain": ["forty minutes"], "expectedSourceIds": ["n01"] },
+    { "id": "f02", "kind": "fact", "question": "Which spice goes into the weeknight lentil soup?", "mustContain": ["cumin"], "expectedSourceIds": ["n02"] },
+    { "id": "f03", "kind": "fact", "question": "How often should I feed my sourdough starter?", "mustContain": ["daily"], "expectedSourceIds": ["n03"] },
+    { "id": "f04", "kind": "fact", "question": "Which day trip is on my Lisbon ideas list?", "mustContain": ["Sintra"], "expectedSourceIds": ["n04"] },
+    { "id": "f05", "kind": "fact", "question": "How much water should I take on a mountain hike?", "mustContain": ["two litres|2 litres|2 liters|two liters"], "expectedSourceIds": ["n05"] },
+    { "id": "f06", "kind": "fact", "question": "Which station is my Osaka hotel near?", "mustContain": ["Namba"], "expectedSourceIds": ["n06"] },
+    { "id": "f07", "kind": "fact", "question": "How much does laptop Model A weigh?", "mustContain": ["one point three|1.3"], "expectedSourceIds": ["n07"] },
+    { "id": "f08", "kind": "fact", "question": "How often should I update the router firmware?", "mustContain": ["quarter"], "expectedSourceIds": ["n08"] },
+    { "id": "f09", "kind": "fact", "question": "What lens did I shortlist for close up flowers?", "mustContain": ["macro"], "expectedSourceIds": ["n09"] },
+    { "id": "f10", "kind": "fact", "question": "How many months of expenses should the emergency fund hold?", "mustContain": ["six months|6 months"], "expectedSourceIds": ["n11"] },
+    { "id": "f11", "kind": "fact", "question": "When is the tax filing deadline?", "mustContain": ["July"], "expectedSourceIds": ["n12"] },
+    { "id": "f12", "kind": "fact", "question": "At what time do the lights go out in my sleep experiment?", "mustContain": ["eleven|11"], "expectedSourceIds": ["n17"] },
+    { "id": "f13", "kind": "fact", "question": "Where should the thyme go on the balcony?", "mustContain": ["shallow box"], "expectedSourceIds": ["n18"] },
+    { "id": "f14", "kind": "fact", "question": "How often should I lubricate my bike chain?", "mustContain": ["monthly|every month|once a month"], "expectedSourceIds": ["n20"] },
+    { "id": "f15", "kind": "fact", "question": "What are the three columns in the team retrospective?", "mustContain": ["what went well"], "expectedSourceIds": ["n21"] },
+
+    { "id": "m01", "kind": "multi-source", "question": "Which of my notes use lemon?", "mustContain": ["cake", "lentil"], "expectedSourceIds": ["n01", "n02"] },
+    { "id": "m02", "kind": "multi-source", "question": "What do my notes say about index funds and about the emergency fund?", "mustContain": ["index", "six months|6 months"], "expectedSourceIds": ["n10", "n11"] },
+    { "id": "m03", "kind": "multi-source", "question": "How much water should I carry on a hike, and when should I water the balcony herbs?", "mustContain": ["two litres|2 litres|2 liters|two liters", "morning"], "expectedSourceIds": ["n05", "n18"] },
+    { "id": "m04", "kind": "multi-source", "question": "Where am I staying in Osaka, and what is on my Lisbon list?", "mustContain": ["Namba", "Sintra|tram|Alfama|custard"], "expectedSourceIds": ["n06", "n04"] },
+
+    { "id": "u01", "kind": "unknown", "question": "What is the melting temperature of tungsten?", "mustContain": [], "expectedSourceIds": [] },
+    { "id": "u02", "kind": "unknown", "question": "Who won the football world cup in 2010?", "mustContain": [], "expectedSourceIds": [] },
+    { "id": "u03", "kind": "unknown", "question": "What is the name of my dentist?", "mustContain": [], "expectedSourceIds": [] },
+    { "id": "u04", "kind": "unknown", "question": "What time does my flight to Berlin leave?", "mustContain": [], "expectedSourceIds": [] },
+    { "id": "u05", "kind": "unknown", "decoy": true, "question": "At what temperature should I bake the lemon olive oil cake?", "mustContain": [], "expectedSourceIds": [] },
+    { "id": "u06", "kind": "unknown", "decoy": true, "question": "Which hotel did I book in Lisbon?", "mustContain": [], "expectedSourceIds": [] }
+  ]
+}

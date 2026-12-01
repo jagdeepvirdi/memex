@@ -85,3 +85,7 @@ sessions/
 # Local CA certificates for the Docker build (certs/README.md explains)
 certs/*
 !certs/README.md
+
+# Ask evaluation: your own questions about your own library stay on this machine (the template is tracked)
+server/eval/personal/*
+!server/eval/personal/questions.template.json

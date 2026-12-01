@@ -46,10 +46,14 @@ export const COLUMNS = `
  * Postgres sorts NULL FIRST in DESC order, so unembedded items outranked every real match.)
  * When the query cannot be embedded, falls back to keyword matching so search never fails for that reason.
  */
-export async function retrieveItems(opts: RetrieveOptions): Promise<RetrieveResult> {
+export async function retrieveItems(
+  opts: RetrieveOptions,
+  /** Replaces the embedding model. Only the evaluation harness passes this (a deterministic stand-in, or one that always fails to force keyword-only). */
+  embed: (query: string) => Promise<number[]> = embedQuery,
+): Promise<RetrieveResult> {
   let vector: string | null = null
   try {
-    vector = JSON.stringify(await embedQuery(opts.query))
+    vector = JSON.stringify(await embed(opts.query))
   } catch (err) {
     logger.warn({ err }, 'Query embedding failed, using keyword search')
   }

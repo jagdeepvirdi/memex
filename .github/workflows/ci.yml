@@ -51,10 +51,10 @@ jobs:
           DATABASE_URL: postgresql://memex:memex@localhost:5432/memex
           NODE_ENV: test
 
-      - name: Retrieval benchmark (synthetic notes, rolled back)
+      - name: Retrieval benchmark and Ask evaluation (synthetic notes, rolled back)
         run: |
           npm run migrate
-          npx vitest --run retrievalBenchmark
+          npx vitest --run retrievalBenchmark askEval.realdb
         env:
           JWT_SECRET: ci-test-secret-do-not-use-in-prod
           DATABASE_URL: postgresql://memex:memex@localhost:5432/memex
