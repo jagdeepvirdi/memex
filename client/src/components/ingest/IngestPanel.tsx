@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, Plus, Globe, X, FolderArchive, FileText, Paperclip, AlertTriangle, ExternalLink, Mic, ListPlus, BookText, Clock, ChevronDown, Bookmark, BookOpen } from 'lucide-react';
+import { Loader2, Plus, Globe, X, FolderArchive, FileText, Paperclip, AlertTriangle, ExternalLink, Mic, ListPlus, BookText, Clock, ChevronDown, Bookmark, BookOpen, StickyNote } from 'lucide-react';
 import { toast } from 'sonner';
 import { ingestUrl, createItem, apiFetch } from '../../lib/api';
 import type { SimilarItem } from '../../lib/api';
@@ -24,7 +24,7 @@ interface IngestPanelProps {
   initialText?: string;
 }
 
-type TabId = 'url' | 'keep' | 'manual' | 'paste' | 'markdown' | 'bookmarks' | 'kindle' | 'file' | 'voice';
+type TabId = 'url' | 'keep' | 'manual' | 'paste' | 'markdown' | 'bookmarks' | 'notion' | 'kindle' | 'file' | 'voice';
 const TABS: { id: TabId; label: string; Icon: typeof Globe; primary?: boolean }[] = [
   { id: 'url', label: 'Single URL', Icon: Globe, primary: true },
   { id: 'manual', label: 'Manual Note', Icon: FileText, primary: true },
@@ -32,6 +32,7 @@ const TABS: { id: TabId; label: string; Icon: typeof Globe; primary?: boolean }[
   { id: 'keep', label: 'Google Keep', Icon: FolderArchive },
   { id: 'markdown', label: 'Markdown', Icon: BookText },
   { id: 'bookmarks', label: 'Bookmarks', Icon: Bookmark },
+  { id: 'notion', label: 'Notion', Icon: StickyNote },
   { id: 'kindle', label: 'Kindle', Icon: BookOpen },
   { id: 'file', label: 'File', Icon: Paperclip },
   { id: 'voice', label: 'Voice', Icon: Mic },
@@ -282,6 +283,8 @@ export default function IngestPanel({ onSuccess, onCancel, initialUrl, initialTe
           <MarkdownImportPanel />
 ) : activeTab === 'bookmarks' ? (
           <BookmarkImportPanel />
+        ) : activeTab === 'notion' ? (
+          <MarkdownImportPanel variant="notion" />
         ) : activeTab === 'kindle' ? (
           <KindleImportPanel />
         ) : activeTab === 'voice' ? (

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Loader2, Search, Check, AlertCircle, FileText } from 'lucide-react'
-import { previewMarkdownImport, startMarkdownImport, fetchIngestJob } from '../../lib/api'
+import { previewMarkdownImport, startMarkdownImport, previewNotionImport, startNotionImport, fetchIngestJob } from '../../lib/api'
 import type { IngestJobStatus, MarkdownEntryResult, MarkdownImportResponse, MarkdownSkipReason } from '../../lib/api'
 
 const SKIP_LABEL: Record<MarkdownSkipReason, string> = {
@@ -11,6 +11,27 @@ const SKIP_LABEL: Record<MarkdownSkipReason, string> = {
   empty: 'Empty note',
   'limit-reached': 'Over the 500-note limit',
 }
+
+export type MarkdownVariant = 'markdown' | 'notion'
+
+const VARIANTS = {
+  markdown: {
+    inputId: 'markdown-file',
+    label: 'A zipped folder of notes, or one Markdown file',
+    accept: '.zip,.md,.markdown,.txt',
+    help: 'Works with an Obsidian vault: zip the folder first. Up to 500 notes. Titles, tags and dates are kept; links stay as text; hidden folders such as .obsidian are skipped. Nothing is sent anywhere until the AI classifies the notes, under your usual provider and privacy settings.',
+    preview: (f: File) => previewMarkdownImport(f),
+    start: (f: File) => startMarkdownImport(f),
+  },
+  notion: {
+    inputId: 'notion-file',
+    label: 'Your Notion export (the ZIP), or one exported page',
+    accept: '.zip,.md',
+    help: 'In Notion: Settings > Export all workspace content (or ... > Export on one page), format "Markdown & CSV". Up to 500 pages. Titles are cleaned of the ids Notion adds, links between pages become plain text, database Tags and Created become tags and the date, and pictures are not imported. Nothing is sent anywhere until the AI classifies the notes, under your usual provider and privacy settings.',
+    preview: (f: File) => previewNotionImport(f),
+    start: (f: File) => startNotionImport(f),
+  },
+} as const
 
 const POLL_MS = 2000
 
@@ -41,7 +62,8 @@ function EntryRow({ e }: { e: MarkdownEntryResult }) {
  * Import a zipped folder of Markdown notes (an Obsidian vault) or one .md file. Preview shows what will be saved and
  * what will be skipped (nothing is written); Import saves instantly and classifies in the background.
  */
-export default function MarkdownImportPanel() {
+export default function MarkdownImportPanel({ variant = 'markdown' }: { variant?: MarkdownVariant } = {}) {
+  const cfg = VARIANTS[variant]
   const [file, setFile] = useState<File | null>(null)
   const [plan, setPlan] = useState<MarkdownImportResponse | null>(null)
   const [busy, setBusy] = useState(false)
@@ -63,7 +85,7 @@ export default function MarkdownImportPanel() {
     if (!file) return
     setBusy(true); setError(null)
     try {
-      setPlan(await previewMarkdownImport(file))
+      setPlan(await cfg.preview(file))
     } catch (err) {
       setPlan(null)
       setError(err instanceof Error ? err.message : 'Preview failed')
@@ -76,7 +98,7 @@ export default function MarkdownImportPanel() {
     if (!file) return
     setBusy(true); setError(null)
     try {
-      const res = await startMarkdownImport(file)
+      const res = await cfg.start(file)
       setResult(res)
       if ((res.saved ?? 0) > 0) window.dispatchEvent(new Event('memex:item-captured'))
       if (!res.jobId) return
@@ -107,7 +129,7 @@ export default function MarkdownImportPanel() {
     const running = job !== null && job.status === 'processing'
     const failed = job?.details?.failed ?? []
     return (
-      <div data-testid="markdown-result" className="flex flex-col gap-4">
+      <div data-testid={`${variant}-result`} className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-green-500/20 text-green-500 rounded-full flex items-center justify-center shrink-0">
             <Check size={20} />
@@ -164,23 +186,23 @@ export default function MarkdownImportPanel() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <label htmlFor="markdown-file" className="block text-sm text-ink mb-1.5">A zipped folder of notes, or one Markdown file</label>
+        <label htmlFor={cfg.inputId} className="block text-sm text-ink mb-1.5">{cfg.label}</label>
         <input
-          id="markdown-file"
+          id={cfg.inputId}
           type="file"
-          accept=".zip,.md,.markdown,.txt"
+          accept={cfg.accept}
           disabled={busy}
           onChange={e => onPick(e.target.files?.[0] ?? null)}
           className="w-full text-sm text-ink-muted file:mr-3 file:rounded-lg file:border file:border-white/10 file:bg-white/5 file:px-3 file:py-2 file:text-ink hover:file:bg-white/10"
         />
         <p className="text-[11px] text-ink-muted mt-1.5 flex items-start gap-1.5">
           <FileText size={12} className="mt-0.5 shrink-0" />
-          <span>Works with an Obsidian vault: zip the folder first. Up to 500 notes. Titles, tags and dates are kept; links stay as text; hidden folders such as .obsidian are skipped. Nothing is sent anywhere until the AI classifies the notes, under your usual provider and privacy settings.</span>
+          <span>{cfg.help}</span>
         </p>
       </div>
 
       {plan && (
-        <div data-testid="markdown-plan" className="space-y-2">
+        <div data-testid={`${variant}-plan`} className="space-y-2">
           <p className="text-sm text-ink">
             <span className="font-medium">{plan.new}</span> to import
             {plan.skipped > 0 && <span className="text-ink-muted"> · {plan.skipped} skipped</span>}

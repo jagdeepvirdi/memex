@@ -10,6 +10,7 @@ import { classifyAndUpdateBatch } from '../services/enrichBatch.js'
 import { splitPaste, planPaste, savePlanned, MAX_PASTE_ENTRIES, MAX_PASTE_CHARS, type PasteEntryResult } from '../services/pasteImport.js'
 import { readMarkdownUpload, planMarkdown, saveMarkdownNotes, MAX_MARKDOWN_ENTRIES } from '../services/markdownImport.js'
 import { readBookmarkUpload, planBookmarks, saveBookmarks, bookmarkContent, FROM_BOOKMARKS_TAG, MAX_BOOKMARKS } from '../services/bookmarkImport.js'
+import { readNotionUpload, MAX_NOTION_ENTRIES } from '../services/notionImport.js'
 import { readKindleUpload, planKindle, saveKindle, MAX_KINDLE_BOOKS } from '../services/kindleImport.js'
 import { embedAndStoreItem } from '../services/embeddingService.js'
 import { classify, classifyBatch } from '../services/classifier.js';
@@ -500,6 +501,77 @@ router.post('/bookmarks', ingestLimiter, upload.single('file'), async (req, res)
   } catch (err) {
     logger.error(err, 'Bookmark import error')
     res.status(500).json({ error: 'Failed to import the bookmarks' })
+  }
+})
+
+// ── POST /api/ingest/notion ───────────────────────────────────────────────────
+// Import a Notion export (Export > Markdown & CSV, a ZIP) or one exported page (.md). One note per page: the ids Notion adds to
+// names are removed, links between pages become plain text, local pictures are not imported, and a database row's Tags / Created
+// properties become tags and the date. Planning (duplicates, limits) and saving are the Markdown import's; the notes are saved
+// instantly (tag from-notion) and classified in the background (poll GET /jobs/:id). Nothing is fetched or sent anywhere here.
+// Multipart: `file`, optional `dryRun=true`.
+
+const NOTION_KIND = 'notion-import'
+
+router.post('/notion', ingestLimiter, upload.single('file'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No file uploaded. Send the Notion export ZIP (Markdown & CSV) or one exported .md page.' })
+  const dryRun = String(req.body?.dryRun ?? '').toLowerCase() === 'true'
+
+  let read: ReturnType<typeof readNotionUpload>
+  try {
+    read = readNotionUpload(req.file.buffer, req.file.originalname)
+  } catch (err) {
+    return res.status(400).json({ error: err instanceof Error ? err.message : 'Could not read the file.' })
+  }
+  if (read.notes.length === 0) {
+    return res.status(400).json({ error: 'No Notion pages found in that file (looked for .md pages; database tables (.csv) and pictures are not imported).', skippedFiles: read.skipped.length })
+  }
+
+  try {
+    if (!dryRun && (await hasRunningJob(NOTION_KIND))) {
+      return res.status(409).json({ error: 'A Notion import is already running. Wait for it to finish.' })
+    }
+    const planned = await planMarkdown(read.notes)
+    const toSave = planned.filter(n => n.status === 'new')
+    const counts = { total: planned.length, new: toSave.length, skipped: planned.length - toSave.length, otherFilesIgnored: read.skipped.length, max: MAX_NOTION_ENTRIES }
+    const toResult = (n: (typeof planned)[number], itemId?: string) => ({
+      index: n.index, path: n.path, title: n.title, tags: n.tags,
+      status: n.status === 'new' ? 'saved' : 'skipped', reason: n.reason, itemId, existingId: n.existingId,
+    })
+
+    if (dryRun) return res.json({ dryRun: true, ...counts, entries: planned.map(n => toResult(n)) })
+    if (toSave.length === 0) return res.json({ dryRun: false, ...counts, saved: 0, jobId: null, entries: planned.map(n => toResult(n)) })
+
+    const client = await pool.connect()
+    let ids: string[]
+    try {
+      await client.query('BEGIN')
+      ids = await saveMarkdownNotes(client, toSave, setItemTags)
+      await client.query('COMMIT')
+    } catch (err) {
+      await client.query('ROLLBACK')
+      throw err
+    } finally {
+      client.release()
+    }
+
+    const idByIndex = new Map(toSave.map((n, i) => [n.index, ids[i]]))
+    const entries = planned.map(n => toResult(n, idByIndex.get(n.index)))
+    const jobId = uuidv4()
+    await createJob(jobId, ids.length, NOTION_KIND)
+    await saveJobDetails(jobId, { entries }).catch(() => {})
+    classifyAndUpdateBatch(
+      ids,
+      toSave.map(n => ({ title: n.title, content: n.body, labels: n.tags, source: 'manual' as const })),
+      jobId,
+      { details: { entries } },
+    ).catch(err => failJob(jobId, String(err)).catch(() => {}))
+
+    logger.info(`[Notion import] Saved ${ids.length} of ${planned.length} pages, classification started (job ${jobId})`)
+    res.json({ dryRun: false, ...counts, saved: ids.length, jobId, entries })
+  } catch (err) {
+    logger.error(err, 'Notion import error')
+    res.status(500).json({ error: 'Failed to import the Notion pages' })
   }
 })
 

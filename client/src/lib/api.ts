@@ -556,6 +556,15 @@ export function startMarkdownImport(file: File): Promise<MarkdownImportResponse>
   return apiFetch<MarkdownImportResponse>('/ingest/markdown', { method: 'POST', body: markdownForm(file, false) })
 }
 
+/** Notion export (Markdown & CSV ZIP): same preview/result shape as the Markdown import. */
+export function previewNotionImport(file: File): Promise<MarkdownImportResponse> {
+  return apiFetch<MarkdownImportResponse>('/ingest/notion', { method: 'POST', body: markdownForm(file, true) })
+}
+
+export function startNotionImport(file: File): Promise<MarkdownImportResponse> {
+  return apiFetch<MarkdownImportResponse>('/ingest/notion', { method: 'POST', body: markdownForm(file, false) })
+}
+
 // ── Bookmarks / Pocket / Raindrop import ─────────────────────
 
 export type BookmarkSkipReason = 'not-a-link' | 'duplicate-in-file' | 'already-saved' | 'limit-reached'

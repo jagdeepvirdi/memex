@@ -7,11 +7,13 @@ vi.mock('react-router-dom', () => ({
 vi.mock('../../lib/api', () => ({
   previewMarkdownImport: vi.fn(),
   startMarkdownImport: vi.fn(),
+  previewNotionImport: vi.fn(),
+  startNotionImport: vi.fn(),
   fetchIngestJob: vi.fn(),
 }))
 
 import MarkdownImportPanel from './MarkdownImportPanel'
-import { previewMarkdownImport, startMarkdownImport, fetchIngestJob } from '../../lib/api'
+import { previewMarkdownImport, startMarkdownImport, previewNotionImport, startNotionImport, fetchIngestJob } from '../../lib/api'
 import type { MarkdownImportResponse } from '../../lib/api'
 
 const ENTRIES: MarkdownImportResponse['entries'] = [
@@ -115,5 +117,30 @@ describe('MarkdownImportPanel — import and progress', () => {
     await waitFor(() => expect(screen.getByTestId('markdown-result')).toHaveTextContent('Nothing new to save'))
     fireEvent.click(screen.getByRole('button', { name: /import more/i }))
     expect(screen.getByLabelText(/zipped folder of notes/i)).toBeInTheDocument()
+  })
+})
+
+describe('MarkdownImportPanel — Notion variant', () => {
+  const NOTION_FILE = new File(['zip'], 'Export.zip', { type: 'application/zip' })
+  const pickNotion = () =>
+    fireEvent.change(screen.getByLabelText(/notion export/i), { target: { files: [NOTION_FILE] } })
+
+  it('asks for the Notion export, explains the format, and calls the Notion routes, not the Markdown ones', async () => {
+    vi.mocked(previewNotionImport).mockResolvedValue(PLAN)
+    vi.mocked(startNotionImport).mockResolvedValue(STARTED)
+    render(<MarkdownImportPanel variant="notion" />)
+    expect(screen.getByText(/Markdown & CSV/)).toBeInTheDocument()
+    expect(screen.getByText(/pictures are not imported/i)).toBeInTheDocument()
+
+    pickNotion()
+    fireEvent.click(screen.getByRole('button', { name: /preview/i }))
+    expect(await screen.findByTestId('notion-plan')).toHaveTextContent('1 to import')
+    expect(previewNotionImport).toHaveBeenCalledWith(NOTION_FILE)
+    expect(previewMarkdownImport).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: /import 1 note/i }))
+    expect(await screen.findByTestId('notion-result')).toHaveTextContent('1 saved')
+    expect(startNotionImport).toHaveBeenCalledWith(NOTION_FILE)
+    expect(startMarkdownImport).not.toHaveBeenCalled()
   })
 })

@@ -32,6 +32,7 @@ Everything is reachable from this computer only by default. More detail, local A
 
 - **Import from Google Keep** — upload a Takeout ZIP; every note saves instantly and is classified in the background with a live sidebar ETA
 - **Import Markdown / Obsidian notes** — Add > Markdown takes a zipped folder of `.md` files (or one file), previews what will be saved or skipped, keeps titles, front matter, tags and dates, and classifies in the background (see [Importing Markdown notes](#importing-markdown-notes-obsidian-or-any-folder-of-md-files))
+- **Import from Notion** — Add > Notion takes a Notion export (Settings > Export, format "Markdown & CSV"), previews the pages that will be saved or skipped, and saves one note per page. The ids Notion adds to names are removed, links between pages become plain text, and a database's Tags and Created properties become tags and the date. Pictures and database tables are not imported. Imported notes are tagged `from-notion` and classified in the background like any import.
 - **Import Kindle highlights** — Add > Kindle takes the `My Clippings.txt` file from your Kindle (copy it over USB), previews each book and how many highlights it would add, and saves one note per book with the highlights and your own notes, filed under Media > Books. Import the file again later and only the new highlights are added; anything you wrote in the note stays. No AI is used and nothing leaves your machine. English clippings only.
 - **Import bookmarks, Pocket or Raindrop** — Add > Bookmarks takes the export file from Chrome, Edge, Firefox, Safari, Pocket or Raindrop (`.html`, or Raindrop's `.csv`), previews what will be saved or skipped, and saves each link with its title, tags and folder. No page is opened, so nothing about your bookmarks reaches a third party.
 - **Ingest anything** — URLs, YouTube videos, Instagram posts, PDFs, Word docs, PowerPoint, images (vision AI), voice memos (Whisper), plain text
@@ -402,6 +403,14 @@ Memex only lives on your computer, so on a weekend (or with no signal) the phone
 What it does: one note per `.md`, `.markdown` or `.txt` file (up to 500 per import, 20,000 characters each). The title comes from the front matter `title`, else the first `# heading`, else the file name. Front matter `tags` and inline `#tags` become tags, and `created` or `date` sets the note's date. Wikilinks (`[[Other note]]`) and image embeds stay as plain text. Hidden folders (`.obsidian`, `.trash`), images, attachments and other file types are ignored. A note is skipped if it is empty, too long, repeated in the folder, or already in Memex with the same title and text, so importing the same vault twice does not create copies.
 
 Nothing is read from or written to disk beyond the upload, and nothing is sent to an AI service by the import itself; classification afterwards follows your normal provider and privacy settings (a note you tag `private` stays on local AI). The API is `POST /api/ingest/markdown` (multipart `file`, optional `dryRun=true`).
+
+## Importing from Notion
+
+1. In Notion open **Settings → Export all workspace content** (or the **···** menu of one page → **Export**), choose format **Markdown & CSV**, and download the ZIP.
+2. In Memex: **Add → Notion** → choose the ZIP (or one exported `.md` page) → **Preview**. Nothing is saved yet; the preview lists the pages and what will be skipped, and why.
+3. **Import**. Pages save at once as unreviewed notes tagged `from-notion` (plus the name of their parent page or database, and a database row's own Tags); AI classification runs in the background.
+
+What it does: one note per page, up to 500 per import (run it again to continue; pages already in Memex are skipped). The 32-character ids Notion adds to every file name are removed, a link to another page keeps its words but not its address, and a picture is not imported (a web link stays). A database row's Tags become tags and its Created date becomes the note's date; its other properties (Status, URL, ...) stay as lines at the top of the note. Notion splits a large export into ZIPs inside the ZIP: Memex opens those too. Database tables (`.csv`) are skipped because each row is already a page. Nothing is sent anywhere until the AI classifies the notes, under your usual provider and privacy settings.
 
 ## Importing Kindle highlights
 
