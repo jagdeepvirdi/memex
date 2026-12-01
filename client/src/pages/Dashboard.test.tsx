@@ -77,6 +77,7 @@ vi.mock('../lib/api', () => ({
   fetchStats: (...args: any[]) => mockFetchStats(...args),
   fetchInsights: (...args: any[]) => mockFetchInsights(...args),
   fetchRediscovery: (...args: any[]) => mockFetchRediscovery(...args),
+  fetchGaps: () => Promise.resolve([]),
 }))
 
 import Dashboard from './Dashboard'

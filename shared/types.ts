@@ -429,6 +429,25 @@ export interface AskResponse {
   sources: Item[]
   /** false when the notes were found by keyword only (no usable embeddings), so recall may be weaker. */
   semantic?: boolean
+  /** false when the library does not answer the question (no notes found, or the model said it does not know). */
+  known?: boolean
+  /** The recorded gap when `known` is false (see `AskGap`). Absent when recording failed. */
+  gapId?: string
+}
+
+/** A question Ask could not answer from the library (Phase 11, S2). */
+export type AskGapReason = 'no_sources' | 'low_relevance' | 'model_unknown' | 'user_flagged'
+export type AskGapStatus = 'open' | 'maybe_answered' | 'answered' | 'dismissed'
+export interface AskGap {
+  id: string
+  question: string
+  reason: AskGapReason
+  status: AskGapStatus
+  timesAsked: number
+  firstAskedAt: string
+  lastAskedAt: string
+  /** The note that now answers it (set when the user confirms). */
+  answeredByItemId: string | null
 }
 
 // ── Rediscovery ───────────────────────────────────────────────────────────────

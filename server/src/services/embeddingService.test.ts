@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 vi.mock('../db/client', () => ({ pool: { query: vi.fn() } }))
+vi.mock('./gapService', () => ({ checkGapsForItem: vi.fn().mockResolvedValue(0) }))
 vi.mock('./embedder', async (orig) => ({ ...(await orig<typeof import('./embedder')>()), embedItem: vi.fn().mockResolvedValue([0.1, 0.2]) }))
 vi.mock('../lib/logger', () => ({ default: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }))
 

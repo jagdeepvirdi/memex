@@ -1,3 +1,4 @@
+import { checkGapsForItem } from './gapService.js'
 import { pool } from '../db/client.js'
 import logger from '../lib/logger.js'
 import { activeEmbedding, type ActiveEmbedding } from './embeddingConfig.js'
@@ -56,6 +57,7 @@ export async function embedAndStoreItemDetailed(
       'UPDATE items SET embedding = $1, embedding_model = $2, embedding_skip = NULL WHERE id = $3',
       [JSON.stringify(vector), active.id, item.id],
     )
+    void checkGapsForItem(item) // fire and forget: never delays or fails the embed
     return { outcome: 'embedded' }
   } catch (err) {
     if (!signal?.aborted) logger.error(err, `Embedding failed for ${item.id}`)

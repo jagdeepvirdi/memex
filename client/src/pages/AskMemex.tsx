@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'react'
-import { ArrowLeft, Loader2, Send, Brain, Bot, User, ExternalLink, Bookmark, RotateCcw } from 'lucide-react'
+import { ArrowLeft, Loader2, Send, Brain, Bot, User, ExternalLink, Bookmark, RotateCcw, FilePlus2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import Sidebar from '../components/sidebar/Sidebar'
 import { AppHeader } from '../components/AppHeader'
-import { askKnowledge } from '../lib/api'
+import { askKnowledge, updateGap } from '../lib/api'
+import GapsPanel from '../components/gaps/GapsPanel'
 import type { Item } from '../../../shared/types'
 
 interface Message {
@@ -16,6 +17,10 @@ interface Message {
   keywordOnly?: boolean
   error?: boolean
   question?: string
+  /** The library does not answer this question: show "Not in your library yet" instead of a normal answer. */
+  unknown?: boolean
+  gapId?: string
+  dismissed?: boolean
 }
 
 export default function AskMemexPage() {
@@ -52,6 +57,8 @@ export default function AskMemexPage() {
         sources: res.sources,
         keywordOnly: res.semantic === false,
         question: userMessage.content,
+        unknown: res.known === false,
+        gapId: res.gapId,
       }
       setMessages(prev => [...prev, aiMessage])
     } catch (err) {
@@ -67,6 +74,15 @@ export default function AskMemexPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  const addNote = (question: string) => {
+    window.dispatchEvent(new CustomEvent('memex:open-capture', { detail: { text: question } }))
+  }
+
+  const dismissGap = async (msg: Message) => {
+    setMessages(prev => prev.map(m => (m.id === msg.id ? { ...m, dismissed: true } : m)))
+    if (msg.gapId) await updateGap(msg.gapId, 'dismissed').catch(() => undefined)
   }
 
   const handleAsk = (e?: React.FormEvent) => {
@@ -117,6 +133,7 @@ export default function AskMemexPage() {
                      </button>
                    ))}
                 </div>
+                <GapsPanel />
              </div>
           )}
 
@@ -142,6 +159,17 @@ export default function AskMemexPage() {
                    <p className="whitespace-pre-wrap">{msg.content}</p>
                    {msg.error && msg.question && <button type="button" onClick={() => void submitQuestion(msg.question!)} disabled={loading} className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-accent hover:underline disabled:opacity-50"><RotateCcw size={13} />Retry question</button>}
                 </div>
+
+                {msg.unknown && !msg.dismissed && msg.question && (
+                  <div role="status" className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm">
+                    <p className="font-medium text-ink">Not in your library yet</p>
+                    <p className="mt-1 text-xs text-ink-muted">Memex saved this question so you can come back to it once you add a note about it.</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => addNote(msg.question!)} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-accent px-3 py-2 text-xs font-medium text-bg hover:bg-accent-dark"><FilePlus2 size={14} />Add a note</button>
+                      <button type="button" onClick={() => void dismissGap(msg)} className="min-h-[44px] rounded-lg border border-white/10 px-3 py-2 text-xs text-ink-muted hover:text-ink">Dismiss</button>
+                    </div>
+                  </div>
+                )}
 
                 {msg.keywordOnly && (
                   <p role="status" className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">

@@ -28,8 +28,11 @@ vi.mock('../components/AppHeader', () => ({
 }))
 
 const mockAskKnowledge = vi.fn()
+const mockUpdateGap = vi.fn()
 vi.mock('../lib/api', () => ({
   askKnowledge: (...a: any[]) => mockAskKnowledge(...a),
+  fetchGaps: () => Promise.resolve([]),
+  updateGap: (...a: any[]) => mockUpdateGap(...a),
 }))
 
 import AskMemexPage from './AskMemex'
@@ -139,5 +142,45 @@ describe('AskMemexPage — form submission', () => {
     await waitFor(() =>
       expect(screen.getByText(/couldn’t complete that search/i)).toBeInTheDocument()
     )
+  })
+})
+
+describe('a question the library cannot answer', () => {
+  const askIt = async () => {
+    render(<AskMemexPage />)
+    fireEvent.change(screen.getByPlaceholderText(/ask anything/i), { target: { value: 'What is the wifi code?' } })
+    fireEvent.click(screen.getByLabelText('Send question'))
+    await screen.findByText('Not in your library yet')
+  }
+
+  beforeEach(() => {
+    mockAskKnowledge.mockResolvedValue({ answer: "I don't know.", sources: [], known: false, gapId: 'g1' })
+    mockUpdateGap.mockResolvedValue({})
+  })
+
+  it('shows the not-in-your-library state, and Add a note opens capture with the question', async () => {
+    const seen: any[] = []
+    const onCapture = (e: Event) => seen.push((e as CustomEvent).detail)
+    window.addEventListener('memex:open-capture', onCapture)
+    await askIt()
+    fireEvent.click(screen.getByRole('button', { name: /add a note/i }))
+    window.removeEventListener('memex:open-capture', onCapture)
+    expect(seen).toEqual([{ text: 'What is the wifi code?' }])
+  })
+
+  it('Dismiss hides the state and tells the server', async () => {
+    await askIt()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    await waitFor(() => expect(screen.queryByText('Not in your library yet')).toBeNull())
+    expect(mockUpdateGap).toHaveBeenCalledWith('g1', 'dismissed')
+  })
+
+  it('an answered question shows no such state', async () => {
+    mockAskKnowledge.mockResolvedValue({ answer: 'Daily [1].', sources: [], known: true })
+    render(<AskMemexPage />)
+    fireEvent.change(screen.getByPlaceholderText(/ask anything/i), { target: { value: 'How often?' } })
+    fireEvent.click(screen.getByLabelText('Send question'))
+    await screen.findByText('Daily [1].')
+    expect(screen.queryByText('Not in your library yet')).toBeNull()
   })
 })

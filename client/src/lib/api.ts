@@ -21,6 +21,8 @@ import type {
   ExtractRecipeStartResponse,
   ConnectedEntity,
   GithubRepoMeta,
+  AskGap,
+  AskGapStatus,
 } from '../../../shared/types'
 import { toast } from 'sonner'
 import { useAuthStore } from '../store/authStore'
@@ -311,6 +313,14 @@ export async function askKnowledge(question: string): Promise<AskResponse> {
     method: 'POST',
     body: JSON.stringify({ question } as AskRequest),
   })
+}
+
+export async function fetchGaps(): Promise<AskGap[]> {
+  return apiFetch<AskGap[]>('/gaps')
+}
+
+export async function updateGap(id: string, status: AskGapStatus, answeredByItemId?: string | null): Promise<AskGap> {
+  return apiFetch<AskGap>(`/gaps/${id}`, { method: 'PUT', body: JSON.stringify({ status, answeredByItemId }) })
 }
 
 export async function fetchRediscovery(): Promise<RediscoveryItem[]> {

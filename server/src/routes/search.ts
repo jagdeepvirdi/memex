@@ -5,6 +5,7 @@ import { retrieveItems } from '../services/retrievalService.js';
 import { activeEmbeddingId } from '../services/embeddingService.js';
 import { activeProfile } from '../services/embeddingProfiles.js';
 import { askKnowledge } from '../services/ragService.js';
+import { recordGap } from '../services/gapService.js';
 import type { ItemType } from '../../../shared/types.js';
 import logger from '../lib/logger.js'
 
@@ -20,6 +21,12 @@ router.post('/ask', async (req, res) => {
     }
 
     const response = await askKnowledge(question);
+    // An unanswered question goes on the gaps list (failure-soft: recordGap never throws and never delays the answer's content).
+    if (response.known === false) {
+      const reason = response.sources.length === 0 ? 'no_sources' : 'model_unknown';
+      const gapId = await recordGap(question, reason);
+      if (gapId) response.gapId = gapId;
+    }
     res.json(response);
   } catch (error) {
     logger.error(error, 'Ask knowledge error')

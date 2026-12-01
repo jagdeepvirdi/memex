@@ -7,6 +7,7 @@ import { AppHeader } from '../components/AppHeader'
 import Sidebar from '../components/sidebar/Sidebar'
 import ItemCard from '../components/cards/ItemCard'
 import { CardSkeleton } from '../components/Skeleton'
+import GapsPanel from '../components/gaps/GapsPanel'
 import { fetchItems, fetchStats, fetchInsights as fetchDashboardInsights, fetchRediscovery } from '../lib/api'
 import type { Item, StatsResponse, Insight, RediscoveryItem } from '../../../shared/types'
 
@@ -339,6 +340,8 @@ export default function Dashboard() {
               </div>}
             </section>
           )}
+
+          <GapsPanel compact />
 
           {/* Rediscovery / Serendipity */}
           {(rediscovery.length > 0 || rediscoveryError) && (

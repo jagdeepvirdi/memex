@@ -1,6 +1,7 @@
 import { retrieveItems, type RetrieveOptions, type RetrieveResult } from './retrievalService.js'
 import { aiChat } from './ai.js'
 import { allCloudSafe } from './cloudSafe.js'
+import { saysNotKnown } from './askEvalMarking.js'
 import type { Item, AskResponse } from '../../../shared/types.js'
 
 export const RAG_SYSTEM_PROMPT = `You are Memex AI, a helpful personal knowledge assistant. 
@@ -45,6 +46,7 @@ export async function askKnowledge(question: string, deps: AskDeps = {}): Promis
       answer: "I couldn't find any relevant notes in your library to answer this question.",
       sources: [],
       semantic,
+      known: false,
     }
   }
 
@@ -58,9 +60,11 @@ export async function askKnowledge(question: string, deps: AskDeps = {}): Promis
     cloudSafe: allCloudSafe(sources),
   })
 
+  // The model is told to say it does not know; the phrase check is what turns that into a flag the app can act on.
   return {
     answer,
     sources,
     semantic,
+    known: !saysNotKnown(answer),
   }
 }
