@@ -25,6 +25,7 @@ import vaultRouter from './routes/vault.js'
 import searchRouter from './routes/search.js'
 import gapsRouter from './routes/gaps.js'
 import profileRouter from './routes/profile.js'
+import topicsRouter from './routes/topics.js'
 import authRouter from './routes/auth.js'
 import settingsRouter from './routes/settings.js'
 import demoRouter from './routes/demo.js'
@@ -178,6 +179,7 @@ app.use('/api/vault', vaultRouter)
 app.use('/api/search', searchRouter)
 app.use('/api/gaps', gapsRouter)
 app.use('/api/profile', profileRouter)
+app.use('/api/topics', topicsRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/settings', settingsRouter)
 app.use('/api/demo', demoRouter)

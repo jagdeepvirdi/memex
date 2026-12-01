@@ -19,8 +19,8 @@ beforeEach(() => {
 })
 
 describe('constants', () => {
-  it('has two kinds, a stale window and a hard timeout', () => {
-    expect(AI_JOB_KINDS).toEqual(['explain', 'extract-recipe'])
+  it('has three kinds, a stale window and a hard timeout', () => {
+    expect(AI_JOB_KINDS).toEqual(['explain', 'extract-recipe', 'topic-page'])
     expect(EXPLAIN_JOB_KIND).toBe('explain')
     expect(EXTRACT_RECIPE_JOB_KIND).toBe('extract-recipe')
     expect(AI_JOB_STALE_MINUTES).toBe(20)
@@ -32,10 +32,10 @@ describe('constants', () => {
 describe('anotherAiJobRunning', () => {
   it('is false when no kind is running, checking every kind with the stale window', async () => {
     expect(await anotherAiJobRunning()).toBe(false)
-    expect(vi.mocked(hasRunningJob).mock.calls).toEqual([['explain', 20], ['extract-recipe', 20]])
+    expect(vi.mocked(hasRunningJob).mock.calls).toEqual([['explain', 20], ['extract-recipe', 20], ['topic-page', 20]])
   })
 
-  it.each([['explain'], ['extract-recipe']])('is true when only %s is running', async kind => {
+  it.each([['explain'], ['extract-recipe'], ['topic-page']])('is true when only %s is running', async kind => {
     vi.mocked(hasRunningJob).mockImplementation(async k => k === kind)
     expect(await anotherAiJobRunning()).toBe(true)
   })

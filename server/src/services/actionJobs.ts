@@ -7,7 +7,8 @@ import { createJob, saveJobDetails, hasRunningJob } from './ingestJobs.js'
 
 export const EXPLAIN_JOB_KIND = 'explain'
 export const EXTRACT_RECIPE_JOB_KIND = 'extract-recipe'
-export const AI_JOB_KINDS = [EXPLAIN_JOB_KIND, EXTRACT_RECIPE_JOB_KIND] as const
+export const TOPIC_PAGE_JOB_KIND = 'topic-page'
+export const AI_JOB_KINDS = [EXPLAIN_JOB_KIND, EXTRACT_RECIPE_JOB_KIND, TOPIC_PAGE_JOB_KIND] as const
 export type AiJobKind = (typeof AI_JOB_KINDS)[number]
 
 /**
