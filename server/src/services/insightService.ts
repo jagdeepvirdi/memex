@@ -87,6 +87,7 @@ async function computeInsights(): Promise<ComputeResult> {
   try {
     raw = await aiChat(prompt, INSIGHT_SYSTEM_PROMPT, 'json', { temperature: 0.2 }, controller.signal, {
       task: 'insights',
+      profile: true,
       cloudSafe: allCloudSafe(items),
     })
   } catch {

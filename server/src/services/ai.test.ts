@@ -32,6 +32,9 @@ vi.mock('./apiKeys.js', () => ({
   },
 }))
 
+const mockProfileForCall = vi.fn()
+vi.mock('./profileService.js', () => ({ profileForCall: (toCloud: boolean) => mockProfileForCall(toCloud) }))
+
 const mockCreate = vi.fn()
 vi.mock('@anthropic-ai/sdk', () => ({
   default: class {
@@ -522,5 +525,38 @@ describe('keys saved from Settings', () => {
     expect(err.kind).toBe('auth')
     expect(err.message).not.toContain('SECRET-VALUE')
     expect(err.message).toContain('[redacted]')
+  })
+})
+
+describe('the profile block (S3)', () => {
+  beforeEach(() => mockProfileForCall.mockImplementation(async (toCloud: boolean) => (toCloud ? '' : '\nPROFILE')))
+
+  it('is added to a local call only when the caller asks for it', async () => {
+    mockGetAiConfig.mockResolvedValue(cfg())
+    await aiChat('hi', 'SYS', undefined, undefined, undefined, { profile: true })
+    expect(mockOllamaChat.mock.calls[0][1]).toBe('SYS\nPROFILE')
+    await aiChat('hi', 'SYS')
+    expect(mockOllamaChat.mock.calls[1][1]).toBe('SYS')
+  })
+
+  it('asks the service with toCloud=true for a cloud call, and a cloud call that gets no profile sends the plain system prompt', async () => {
+    mockGetAiConfig.mockResolvedValue(cloud({ provider: 'gemini' }))
+    await aiChat('hi', 'SYS', undefined, undefined, undefined, { profile: true })
+    expect(mockProfileForCall).toHaveBeenCalledWith(true)
+    expect(JSON.stringify(mockGenerate.mock.calls[0][0])).not.toContain('PROFILE')
+  })
+
+  it('a call pinned local by cloudSafe=false is a local call, so it gets the profile', async () => {
+    mockGetAiConfig.mockResolvedValue(cloud({ provider: 'gemini' }))
+    await aiChat('hi', 'SYS', undefined, undefined, undefined, { profile: true, cloudSafe: false })
+    expect(mockProfileForCall).toHaveBeenCalledWith(false)
+    expect(mockOllamaChat.mock.calls[0][1]).toBe('SYS\nPROFILE')
+  })
+
+  it('a cloud failure that falls back to Ollama gets the local profile', async () => {
+    mockGetAiConfig.mockResolvedValue(cloud({ provider: 'gemini' }))
+    mockGenerate.mockRejectedValueOnce(new Error('boom'))
+    await aiChat('hi', 'SYS', undefined, undefined, undefined, { profile: true })
+    expect(mockOllamaChat.mock.calls[0][1]).toBe('SYS\nPROFILE')
   })
 })

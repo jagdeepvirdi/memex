@@ -23,6 +23,7 @@ import type {
   GithubRepoMeta,
   AskGap,
   AskGapStatus,
+  Profile,
 } from '../../../shared/types'
 import { toast } from 'sonner'
 import { useAuthStore } from '../store/authStore'
@@ -321,6 +322,14 @@ export async function fetchGaps(): Promise<AskGap[]> {
 
 export async function updateGap(id: string, status: AskGapStatus, answeredByItemId?: string | null): Promise<AskGap> {
   return apiFetch<AskGap>(`/gaps/${id}`, { method: 'PUT', body: JSON.stringify({ status, answeredByItemId }) })
+}
+
+export async function fetchProfile(): Promise<Profile> {
+  return apiFetch<Profile>('/profile')
+}
+
+export async function saveProfile(patch: { about?: string; now?: string; shareWithCloud?: boolean }): Promise<Profile> {
+  return apiFetch<Profile>('/profile', { method: 'PUT', body: JSON.stringify(patch) })
 }
 
 export async function fetchRediscovery(): Promise<RediscoveryItem[]> {

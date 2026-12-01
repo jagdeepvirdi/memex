@@ -150,7 +150,7 @@ describe('generateDigest privacy guard', () => {
     queue(client, [], 0, 0, [], [row({ id: 'a', type: 'recipe' }), row({ id: 'b', type: 'place' })])
     vi.mocked(aiChat).mockResolvedValueOnce('A link.')
     await generateDigest()
-    expect(opts()).toEqual({ task: 'digest', cloudSafe: true })
+    expect(opts()).toEqual({ task: 'digest', cloudSafe: true, profile: true })
   })
 
   it('pins the call to local models when either item is private', async () => {
@@ -158,6 +158,6 @@ describe('generateDigest privacy guard', () => {
     queue(client, [], 0, 0, [], [row({ id: 'a', type: 'recipe', categories: ['Personal', 'Contacts'] }), row({ id: 'b', type: 'place' })])
     vi.mocked(aiChat).mockResolvedValueOnce('A link.')
     await generateDigest()
-    expect(opts()).toEqual({ task: 'digest', cloudSafe: false })
+    expect(opts()).toEqual({ task: 'digest', cloudSafe: false, profile: true })
   })
 })

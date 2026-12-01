@@ -435,6 +435,17 @@ export interface AskResponse {
   gapId?: string
 }
 
+/** The user's "about me" and "this week" texts (Phase 11, S3). */
+export interface Profile {
+  about: string
+  now: string
+  nowUpdatedAt: string | null
+  shareWithCloud: boolean
+  /** "this week" is older than 14 days (server-computed). */
+  nowStale?: boolean
+  max: number
+}
+
 /** A question Ask could not answer from the library (Phase 11, S2). */
 export type AskGapReason = 'no_sources' | 'low_relevance' | 'model_unknown' | 'user_flagged'
 export type AskGapStatus = 'open' | 'maybe_answered' | 'answered' | 'dismissed'

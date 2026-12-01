@@ -18,7 +18,7 @@ Rules:
  *  retriever and a stub model so the whole pipeline can be scored without a database or an AI. */
 export interface AskDeps {
   retrieve?: (opts: RetrieveOptions) => Promise<RetrieveResult>
-  chat?: (prompt: string, system: string, opts: { task: 'ask'; cloudSafe: boolean }) => Promise<string>
+  chat?: (prompt: string, system: string, opts: { task: 'ask'; cloudSafe: boolean; profile?: boolean }) => Promise<string>
 }
 
 /** The prompt Ask sends: numbered context blocks (title + the first 1000 characters), then the question. */
@@ -35,7 +35,7 @@ export async function askKnowledge(question: string, deps: AskDeps = {}): Promis
   const retrieve = deps.retrieve ?? retrieveItems
   const chat =
     deps.chat ??
-    ((prompt: string, system: string, opts: { task: 'ask'; cloudSafe: boolean }) =>
+    ((prompt: string, system: string, opts: { task: 'ask'; cloudSafe: boolean; profile?: boolean }) =>
       aiChat(prompt, system, undefined, undefined, undefined, opts))
 
   // 1. Retrieve relevant context: top 10 by hybrid vector + full-text rank, keyword-only when no vectors can be used
@@ -58,6 +58,7 @@ export async function askKnowledge(question: string, deps: AskDeps = {}): Promis
   const answer = await chat(prompt, RAG_SYSTEM_PROMPT, {
     task: 'ask',
     cloudSafe: allCloudSafe(sources),
+    profile: true,
   })
 
   // The model is told to say it does not know; the phrase check is what turns that into a flag the app can act on.

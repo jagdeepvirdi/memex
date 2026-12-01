@@ -229,7 +229,7 @@ describe('generateInsights privacy guard', () => {
     client.query.mockResolvedValueOnce(sixRows())
     vi.mocked(aiChat).mockResolvedValueOnce(oneInsight)
     await generateInsights()
-    expect(opts()).toEqual({ task: 'insights', cloudSafe: true })
+    expect(opts()).toEqual({ task: 'insights', cloudSafe: true, profile: true })
     expect(client.query.mock.calls[0][0]).toMatch(/encrypted/)
   })
 
@@ -240,6 +240,6 @@ describe('generateInsights privacy guard', () => {
     client.query.mockResolvedValueOnce({ rows })
     vi.mocked(aiChat).mockResolvedValueOnce(oneInsight)
     await generateInsights()
-    expect(opts()).toEqual({ task: 'insights', cloudSafe: false })
+    expect(opts()).toEqual({ task: 'insights', cloudSafe: false, profile: true })
   })
 })

@@ -54,6 +54,7 @@ async function generateConnection(candidates: Item[]): Promise<DigestConnection 
     const insight = await Promise.race([
       aiChat(prompt, CONNECTION_PROMPT, undefined, { temperature: 0.4 }, undefined, {
         task: 'digest',
+        profile: true,
         cloudSafe: allCloudSafe([item1, item2]),
       }),
       new Promise<never>((_, reject) =>

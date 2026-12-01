@@ -6,6 +6,7 @@ import { getAiConfig, type AiConfig, type ProviderId } from './settings.js'
 import logger from '../lib/logger.js'
 import { peekApiKey, ensureApiKeysLoaded, redactSecrets } from './apiKeys.js'
 import { activeEmbedding, EMBEDDING_DIMENSIONS } from './embeddingConfig.js'
+import { profileForCall } from './profileService.js'
 
 export type { ProviderId } from './settings.js'
 
@@ -310,6 +311,8 @@ export interface AiCallOptions {
   cloudSafe?: boolean
   /** User-initiated calls surface provider errors instead of silently falling back to Ollama. */
   userInitiated?: boolean
+  /** Add the user's "about me / this week" text to the system prompt. Cloud calls get it only when the user allowed sharing (see profileService). */
+  profile?: boolean
   /** Called once with the provider/model that actually produced the answer (after any fallback). */
   onProvider?: (info: { provider: ProviderId; model: string }) => void
 }
@@ -347,7 +350,13 @@ export async function aiChat(
   await ensureApiKeysLoaded()
   const config = await getAiConfig()
   const providerId = resolveProvider(config, opts)
-  const req: ChatRequest = { prompt, system, format, options, signal, config }
+  // The profile (S3) rides in the system prompt; whether this call leaves the machine decides if it is included.
+  const withProfile = async (toCloud: boolean): Promise<string | undefined> => {
+    if (!opts.profile) return system
+    const block = await profileForCall(toCloud)
+    return block ? (system ?? '') + block : system
+  }
+  const req: ChatRequest = { prompt, system: await withProfile(providerId !== 'ollama'), format, options, signal, config }
 
   const report = (id: ProviderId) => opts.onProvider?.({ provider: id, model: PROVIDERS[id].model(config) })
 
@@ -368,7 +377,7 @@ export async function aiChat(
       { provider: providerId, task: opts.task, err: err instanceof Error ? err.message : String(err) },
       'Cloud AI call failed — falling back to Ollama',
     )
-    const out = await ollamaProvider.chat(req)
+    const out = await ollamaProvider.chat({ ...req, system: await withProfile(false) })
     report('ollama')
     return out
   }

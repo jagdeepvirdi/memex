@@ -41,7 +41,13 @@ const SettingsBody = z.object({
 // only changes through PUT /api/ai/embedding (validated, consent-checked, followed by an explicit re-embed).
 const EMBEDDING_KEYS = ['embedding_provider', 'embedding_model'] as const
 
+// The profile (about me / this week) is personal text with its own privacy switch: PUT /api/profile is its only writer.
 router.put('/', async (req, res) => {
+  const profileKey = Object.keys(req.body && typeof req.body === 'object' ? req.body : {}).find(k => k.startsWith('profile_'));
+  if (profileKey) {
+    res.status(400).json({ error: `${profileKey} cannot be set here. Use PUT /api/profile.` });
+    return;
+  }
   const blocked = EMBEDDING_KEYS.find(k => req.body && typeof req.body === 'object' && k in req.body);
   if (blocked) {
     res.status(400).json({ error: `${blocked} cannot be set here. Use PUT /api/ai/embedding.` });

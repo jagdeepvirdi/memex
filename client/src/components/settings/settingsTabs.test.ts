@@ -3,7 +3,7 @@ import { SETTINGS_TABS, DEFAULT_SETTINGS_TAB, resolveSettingsTab, settingsTabPat
 
 describe('settings tabs', () => {
   it('defines the six sections in order', () => {
-    expect(SETTINGS_TABS.map(t => t.id)).toEqual(['ai', 'privacy', 'library', 'vault', 'capture', 'appearance'])
+    expect(SETTINGS_TABS.map(t => t.id)).toEqual(['ai', 'privacy', 'library', 'vault', 'capture', 'profile', 'appearance'])
   })
 
   it('gives every section a label and a hint, and no duplicate ids', () => {

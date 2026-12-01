@@ -129,7 +129,7 @@ describe('SettingsPage', () => {
       const nav = screen.getByRole('navigation', { name: 'Settings sections' })
       const links = within(nav).getAllByRole('link')
       expect(links.map(l => l.getAttribute('href'))).toEqual([
-        '/settings/ai', '/settings/privacy', '/settings/library', '/settings/vault', '/settings/capture', '/settings/appearance',
+        '/settings/ai', '/settings/privacy', '/settings/library', '/settings/vault', '/settings/capture', '/settings/profile', '/settings/appearance',
       ])
       expect(within(nav).getByRole('link', { name: /^AI/ })).toHaveAttribute('aria-current', 'page')
       expect(screen.getByTestId('settings-tab-ai')).toBeInTheDocument()

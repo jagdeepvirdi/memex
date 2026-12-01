@@ -59,7 +59,7 @@ describe('askKnowledge privacy guard', () => {
     vi.mocked(pool.query).mockResolvedValueOnce({ rows: [sourceRow] } as any)
     vi.mocked(aiChat).mockResolvedValueOnce('answer')
     await askKnowledge('q')
-    expect(opts()).toEqual({ task: 'ask', cloudSafe: true })
+    expect(opts()).toEqual({ task: 'ask', cloudSafe: true, profile: true })
   })
 
   it('pins the call to local models when any retrieved source is private', async () => {
@@ -68,6 +68,6 @@ describe('askKnowledge privacy guard', () => {
     } as any)
     vi.mocked(aiChat).mockResolvedValueOnce('answer')
     await askKnowledge('q')
-    expect(opts()).toEqual({ task: 'ask', cloudSafe: false })
+    expect(opts()).toEqual({ task: 'ask', cloudSafe: false, profile: true })
   })
 })
