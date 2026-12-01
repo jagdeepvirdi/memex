@@ -27,7 +27,7 @@ export async function getRediscoveryItems(): Promise<RediscoveryItem[]> {
           '{}'::text[]
         ) AS tags
       FROM items i
-      WHERE i.deleted_at IS NULL
+      WHERE i.deleted_at IS NULL AND NOT (i.structured ? 'topicPage')
         AND EXTRACT(MONTH FROM i.created_at) = EXTRACT(MONTH FROM CURRENT_DATE)
         AND EXTRACT(DAY FROM i.created_at) = EXTRACT(DAY FROM CURRENT_DATE)
         AND EXTRACT(YEAR FROM i.created_at) < EXTRACT(YEAR FROM CURRENT_DATE)
@@ -66,7 +66,7 @@ export async function getRediscoveryItems(): Promise<RediscoveryItem[]> {
           '{}'::text[]
         ) AS tags
       FROM items i
-      WHERE i.deleted_at IS NULL
+      WHERE i.deleted_at IS NULL AND NOT (i.structured ? 'topicPage')
         AND i.created_at < NOW() - INTERVAL '30 days'
         ${results.length > 0 ? `AND i.id != '${results[0].item.id}'` : ''}
       ORDER BY RANDOM()

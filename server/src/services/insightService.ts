@@ -61,12 +61,12 @@ async function computeInsights(): Promise<ComputeResult> {
     const result = await client.query(`
       (SELECT i.title, i.structured->>'summary' AS summary, ${CLOUD_SAFE_COLS}, i.created_at
        FROM items i
-       WHERE i.reviewed = true AND i.deleted_at IS NULL
+       WHERE i.reviewed = true AND i.deleted_at IS NULL AND NOT (i.structured ? 'topicPage')
        ORDER BY i.created_at DESC LIMIT 20)
       UNION ALL
       (SELECT i.title, i.structured->>'summary' AS summary, ${CLOUD_SAFE_COLS}, i.created_at
        FROM items i
-       WHERE i.reviewed = true AND i.deleted_at IS NULL
+       WHERE i.reviewed = true AND i.deleted_at IS NULL AND NOT (i.structured ? 'topicPage')
        ORDER BY RANDOM() LIMIT 10)
     `)
     items = result.rows

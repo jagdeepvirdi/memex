@@ -191,6 +191,7 @@ export default function AskMemexPage() {
                           className="flex items-center gap-2 bg-white/5 border border-white/10 hover:border-accent/30 px-3 py-1.5 rounded-lg text-[11px] text-ink-muted hover:text-accent transition-all group"
                         >
                           <span className="opacity-50">[{i+1}]</span>
+                          {(source.structured as { topicPage?: unknown } | null)?.topicPage ? <span className="rounded bg-white/10 px-1 text-[9px] uppercase tracking-wide">summary</span> : null}
                           <span className="truncate max-w-[150px]">{source.title}</span>
                           <ExternalLink size={10} className="opacity-0 group-hover:opacity-100 transition-opacity" />
                         </button>

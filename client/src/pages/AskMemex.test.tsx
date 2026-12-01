@@ -184,3 +184,20 @@ describe('a question the library cannot answer', () => {
     expect(screen.queryByText('Not in your library yet')).toBeNull()
   })
 })
+
+describe('a topic page among the sources', () => {
+  it('is marked as a summary, and an ordinary note is not', async () => {
+    mockAskKnowledge.mockResolvedValue({
+      answer: 'Daily [1].', known: true,
+      sources: [
+        { id: 'n1', title: 'A real note', structured: {} },
+        { id: 'p1', title: 'Topic: bread', structured: { topicPage: { scopeKey: 'tag:bread' } } },
+      ],
+    })
+    render(<AskMemexPage />)
+    fireEvent.change(screen.getByPlaceholderText(/ask anything/i), { target: { value: 'How often?' } })
+    fireEvent.click(screen.getByLabelText('Send question'))
+    await screen.findByText('Topic: bread')
+    expect(screen.getAllByText('summary')).toHaveLength(1)
+  })
+})

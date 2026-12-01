@@ -77,7 +77,7 @@ export async function generateDigest(): Promise<DigestResponse> {
     // ── This week's items ────────────────────────────────────────────────────
     const { rows: recentRows } = await client.query(
       `SELECT ${ITEM_COLS} FROM items i
-       WHERE i.deleted_at IS NULL AND i.created_at >= NOW() - INTERVAL '7 days'
+       WHERE i.deleted_at IS NULL AND NOT (i.structured ? 'topicPage') AND i.created_at >= NOW() - INTERVAL '7 days'
        ORDER BY i.created_at DESC LIMIT 12`,
     )
     const recentItems = recentRows.map(rowToItem)
@@ -110,7 +110,7 @@ export async function generateDigest(): Promise<DigestResponse> {
     // ── On this day ──────────────────────────────────────────────────────────
     const { rows: onThisDayRows } = await client.query(
       `SELECT ${ITEM_COLS} FROM items i
-       WHERE i.deleted_at IS NULL
+       WHERE i.deleted_at IS NULL AND NOT (i.structured ? 'topicPage')
          AND EXTRACT(MONTH FROM i.created_at) = EXTRACT(MONTH FROM CURRENT_DATE)
          AND EXTRACT(DAY   FROM i.created_at) = EXTRACT(DAY   FROM CURRENT_DATE)
          AND EXTRACT(YEAR  FROM i.created_at) < EXTRACT(YEAR  FROM CURRENT_DATE)
@@ -128,7 +128,7 @@ export async function generateDigest(): Promise<DigestResponse> {
     // ── Random reviewed items for connection ─────────────────────────────────
     const { rows: randomRows } = await client.query(
       `SELECT ${ITEM_COLS} FROM items i
-       WHERE i.deleted_at IS NULL AND i.reviewed = true
+       WHERE i.deleted_at IS NULL AND NOT (i.structured ? 'topicPage') AND i.reviewed = true
          AND i.structured != '{}'::jsonb
        ORDER BY RANDOM() LIMIT 10`,
     )
@@ -139,7 +139,7 @@ export async function generateDigest(): Promise<DigestResponse> {
          SELECT ${ITEM_COLS},
                 ROW_NUMBER() OVER (PARTITION BY i.priority ORDER BY i.created_at DESC) AS rn
          FROM items i
-         WHERE i.deleted_at IS NULL AND i.created_at >= NOW() - INTERVAL '7 days'
+         WHERE i.deleted_at IS NULL AND NOT (i.structured ? 'topicPage') AND i.created_at >= NOW() - INTERVAL '7 days'
            AND i.priority IN ('essential', 'useful')
        ) ranked
        WHERE rn <= $1
