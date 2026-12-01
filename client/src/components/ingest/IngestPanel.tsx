@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, Plus, Globe, X, FolderArchive, FileText, Paperclip, AlertTriangle, ExternalLink, Mic, ListPlus, BookText, Clock, ChevronDown, Bookmark } from 'lucide-react';
+import { Loader2, Plus, Globe, X, FolderArchive, FileText, Paperclip, AlertTriangle, ExternalLink, Mic, ListPlus, BookText, Clock, ChevronDown, Bookmark, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import { ingestUrl, createItem, apiFetch } from '../../lib/api';
 import type { SimilarItem } from '../../lib/api';
@@ -8,6 +8,7 @@ import KeepImportPanel from './KeepImportPanel';
 import PasteImportPanel from './PasteImportPanel';
 import MarkdownImportPanel from './MarkdownImportPanel'
 import BookmarkImportPanel from './BookmarkImportPanel';
+import KindleImportPanel from './KindleImportPanel';
 import FileIngestPanel from './FileIngestPanel';
 import VoiceIngestPanel from './VoiceIngestPanel';
 import Editor from '../Editor';
@@ -23,7 +24,7 @@ interface IngestPanelProps {
   initialText?: string;
 }
 
-type TabId = 'url' | 'keep' | 'manual' | 'paste' | 'markdown' | 'bookmarks' | 'file' | 'voice';
+type TabId = 'url' | 'keep' | 'manual' | 'paste' | 'markdown' | 'bookmarks' | 'kindle' | 'file' | 'voice';
 const TABS: { id: TabId; label: string; Icon: typeof Globe; primary?: boolean }[] = [
   { id: 'url', label: 'Single URL', Icon: Globe, primary: true },
   { id: 'manual', label: 'Manual Note', Icon: FileText, primary: true },
@@ -31,6 +32,7 @@ const TABS: { id: TabId; label: string; Icon: typeof Globe; primary?: boolean }[
   { id: 'keep', label: 'Google Keep', Icon: FolderArchive },
   { id: 'markdown', label: 'Markdown', Icon: BookText },
   { id: 'bookmarks', label: 'Bookmarks', Icon: Bookmark },
+  { id: 'kindle', label: 'Kindle', Icon: BookOpen },
   { id: 'file', label: 'File', Icon: Paperclip },
   { id: 'voice', label: 'Voice', Icon: Mic },
 ];
@@ -280,6 +282,8 @@ export default function IngestPanel({ onSuccess, onCancel, initialUrl, initialTe
           <MarkdownImportPanel />
 ) : activeTab === 'bookmarks' ? (
           <BookmarkImportPanel />
+        ) : activeTab === 'kindle' ? (
+          <KindleImportPanel />
         ) : activeTab === 'voice' ? (
           <VoiceIngestPanel onSuccess={onSuccess} />
         ) : (

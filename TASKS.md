@@ -143,7 +143,8 @@ Repo is PUBLIC: generic fixtures and demo data only, no personal note titles, re
 - [~] Custom base URL for OpenAI-compatible endpoints: **not building now**; Groq gets its own provider instead (L2b). OpenRouter / LM Studio / others: "Add if requested" in L8.
 
 ### L8 — Post-launch ideas
-- [ ] More importers still open: Notion, Kindle highlights, Apple Notes (the user said "c" on 2026-11-27, so these are wanted; none started)
+- [ ] More importers still open: Notion, Apple Notes (the user said "c" on 2026-11-27, so these are wanted; none started)
+- [x] **Kindle highlights import** (`services/kindleImport.ts`, `POST /api/ingest/kindle`, `KindleImportPanel` as the Kindle tab of the capture dialog): parses `My Clippings.txt` (English; BOM and Windows line ends; highlights, notes, bookmarks ignored; an edited highlight keeps the longest version), one `book` item per book (tag `from-kindle`, Media > Books, structured `kindle.clips` + `highlights`), dry run first, no AI and no network. Re-importing only ADDS highlights not saved yet to the existing book, appended to its text (the user's own text is kept) as a tracked `import:kindle` change. 300 books and 1000 highlights per book per import. Tests: parser, plan/save, route, panel, and `kindleImport.realdb.test.ts` (opt-in, in the CI step; checked on a scratch database) <!-- done: 2026-12-01 -->
 
 **Add if requested** (decided 2026-11-17: shown as roadmap, built only when someone asks): custom base URL for OpenAI-compatible endpoints (OpenRouter, LM Studio, others); the other importers and ideas above unless a user needs them; a local-only embedding set for private items (they are skipped instead).
 

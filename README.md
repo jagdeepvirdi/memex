@@ -32,6 +32,7 @@ Everything is reachable from this computer only by default. More detail, local A
 
 - **Import from Google Keep** — upload a Takeout ZIP; every note saves instantly and is classified in the background with a live sidebar ETA
 - **Import Markdown / Obsidian notes** — Add > Markdown takes a zipped folder of `.md` files (or one file), previews what will be saved or skipped, keeps titles, front matter, tags and dates, and classifies in the background (see [Importing Markdown notes](#importing-markdown-notes-obsidian-or-any-folder-of-md-files))
+- **Import Kindle highlights** — Add > Kindle takes the `My Clippings.txt` file from your Kindle (copy it over USB), previews each book and how many highlights it would add, and saves one note per book with the highlights and your own notes, filed under Media > Books. Import the file again later and only the new highlights are added; anything you wrote in the note stays. No AI is used and nothing leaves your machine. English clippings only.
 - **Import bookmarks, Pocket or Raindrop** — Add > Bookmarks takes the export file from Chrome, Edge, Firefox, Safari, Pocket or Raindrop (`.html`, or Raindrop's `.csv`), previews what will be saved or skipped, and saves each link with its title, tags and folder. No page is opened, so nothing about your bookmarks reaches a third party.
 - **Ingest anything** — URLs, YouTube videos, Instagram posts, PDFs, Word docs, PowerPoint, images (vision AI), voice memos (Whisper), plain text
 - **Auto-classify with local AI** — Ollama tags, categorizes, and extracts structured data from each item (confidence-scored, multi-entity detection)
@@ -401,6 +402,14 @@ Memex only lives on your computer, so on a weekend (or with no signal) the phone
 What it does: one note per `.md`, `.markdown` or `.txt` file (up to 500 per import, 20,000 characters each). The title comes from the front matter `title`, else the first `# heading`, else the file name. Front matter `tags` and inline `#tags` become tags, and `created` or `date` sets the note's date. Wikilinks (`[[Other note]]`) and image embeds stay as plain text. Hidden folders (`.obsidian`, `.trash`), images, attachments and other file types are ignored. A note is skipped if it is empty, too long, repeated in the folder, or already in Memex with the same title and text, so importing the same vault twice does not create copies.
 
 Nothing is read from or written to disk beyond the upload, and nothing is sent to an AI service by the import itself; classification afterwards follows your normal provider and privacy settings (a note you tag `private` stays on local AI). The API is `POST /api/ingest/markdown` (multipart `file`, optional `dryRun=true`).
+
+## Importing Kindle highlights
+
+1. Connect the Kindle by USB and copy `documents/My Clippings.txt` to your computer.
+2. In Memex: **Add → Kindle** → choose the file → **Preview**. Nothing is saved yet; each book is listed with the number of highlights that would be added.
+3. **Import**. Each book becomes one note (type book, tagged `from-kindle`, in Media > Books) holding its highlights, with the page and location, and your own Kindle notes marked "My note". The notes wait in your review queue.
+
+Run it again after reading more: the file keeps growing, and Memex adds only the highlights it does not have yet to the book's existing note (the History panel on the note shows the change and can undo it). Text you add to the note yourself is never overwritten. Bookmarks without text are ignored, and when you edited a highlight on the Kindle the longest version is kept. Books are matched by title and author; at most 300 books per import. Only the English "Your Highlight on page..." format is read.
 
 ## Importing bookmarks (browser, Pocket or Raindrop)
 

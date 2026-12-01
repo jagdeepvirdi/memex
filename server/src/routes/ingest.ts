@@ -10,6 +10,8 @@ import { classifyAndUpdateBatch } from '../services/enrichBatch.js'
 import { splitPaste, planPaste, savePlanned, MAX_PASTE_ENTRIES, MAX_PASTE_CHARS, type PasteEntryResult } from '../services/pasteImport.js'
 import { readMarkdownUpload, planMarkdown, saveMarkdownNotes, MAX_MARKDOWN_ENTRIES } from '../services/markdownImport.js'
 import { readBookmarkUpload, planBookmarks, saveBookmarks, bookmarkContent, FROM_BOOKMARKS_TAG, MAX_BOOKMARKS } from '../services/bookmarkImport.js'
+import { readKindleUpload, planKindle, saveKindle, MAX_KINDLE_BOOKS } from '../services/kindleImport.js'
+import { embedAndStoreItem } from '../services/embeddingService.js'
 import { classify, classifyBatch } from '../services/classifier.js';
 import { convertToMarkdown, checkMarkitdownInstalled, SUPPORTED_MIME_TYPES } from '../services/markitdown.js';
 import { describeImage, getAvailableVisionModel, isImageMime } from '../services/visionService.js';
@@ -17,7 +19,7 @@ import { transcribeAudio, checkWhisperInstalled, isAudioMime } from '../services
 import { findSimilarItems, findItemsBySourceUrl, findItemsByExactText, mergeSimilar } from '../services/duplicateService.js';
 import { embedForDuplicateCheck } from '../services/embedder.js';
 import { pool } from '../db/client.js';
-import { setItemTags } from '../db/helpers.js';
+import { setItemTags, setItemCategories } from '../db/helpers.js';
 import { quickSaveUrl } from '../services/quickSave.js';
 import { cloudSafe } from '../services/cloudSafe.js';
 import { placesForCapture } from '../services/notePlaces.js';
@@ -498,6 +500,74 @@ router.post('/bookmarks', ingestLimiter, upload.single('file'), async (req, res)
   } catch (err) {
     logger.error(err, 'Bookmark import error')
     res.status(500).json({ error: 'Failed to import the bookmarks' })
+  }
+})
+
+// ── POST /api/ingest/kindle ───────────────────────────────────────────────────
+// Import Kindle highlights from "My Clippings.txt". One `book` item per book with its highlights and notes (tag from-kindle, filed
+// under Media > Books). Importing a newer copy of the file only ADDS the highlights not saved yet to the books already there
+// (a tracked change, so the history panel can undo it). No AI is called and nothing is fetched; the embedding worker indexes the
+// result like any item. Multipart: `file`, optional `dryRun=true`.
+
+router.post('/kindle', ingestLimiter, upload.single('file'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No file uploaded. Send the Kindle "My Clippings.txt" file.' })
+  const dryRun = String(req.body?.dryRun ?? '').toLowerCase() === 'true'
+
+  let parsed: ReturnType<typeof readKindleUpload>
+  try {
+    parsed = readKindleUpload(req.file.buffer)
+  } catch (err) {
+    return res.status(400).json({ error: err instanceof Error ? err.message : 'Could not read the file.' })
+  }
+  if (parsed.books.length === 0) return res.status(400).json({ error: 'No Kindle highlights found in that file.', ignored: parsed.ignored })
+
+  try {
+    const planned = await planKindle(parsed.books)
+    const changed = planned.filter(b => b.status !== 'skipped')
+    const counts = {
+      total: planned.length,
+      new: planned.filter(b => b.status === 'new').length,
+      updated: planned.filter(b => b.status === 'update').length,
+      skipped: planned.filter(b => b.status === 'skipped').length,
+      highlightsToAdd: changed.reduce((n, b) => n + b.added.length, 0),
+      ignored: parsed.ignored,
+      dropped: parsed.dropped,
+      max: MAX_KINDLE_BOOKS,
+    }
+    const toResult = (b: (typeof planned)[number], itemId?: string) => ({
+      index: b.index, title: b.title, author: b.author, highlights: b.added.length, alreadyHad: b.alreadyHad,
+      status: b.status === 'new' ? 'saved' : b.status === 'update' ? 'updated' : 'skipped', reason: b.reason, itemId: itemId ?? b.existingId,
+    })
+
+    if (dryRun) return res.json({ dryRun: true, ...counts, entries: planned.map(b => toResult(b)) })
+    if (changed.length === 0) return res.json({ dryRun: false, ...counts, saved: 0, entries: planned.map(b => toResult(b)) })
+
+    const client = await pool.connect()
+    let ids: string[]
+    try {
+      await client.query('BEGIN')
+      ids = await saveKindle(client, changed, { setTags: setItemTags, setCategories: setItemCategories })
+      await client.query('COMMIT')
+    } catch (err) {
+      await client.query('ROLLBACK')
+      throw err
+    } finally {
+      client.release()
+    }
+
+    const idByIndex = new Map(changed.map((b, i) => [b.index, ids[i]]))
+    // Index the new text now (failure-soft: the background worker fills any gap).
+    for (const id of ids) {
+      pool.query('SELECT id, title, content FROM items WHERE id = $1', [id])
+        .then(r => (r.rows[0] ? embedAndStoreItem(r.rows[0]) : undefined))
+        .catch(() => {})
+    }
+
+    logger.info(`[Kindle import] ${counts.new} new books, ${counts.updated} updated, ${counts.highlightsToAdd} highlights added`)
+    res.json({ dryRun: false, ...counts, saved: ids.length, entries: planned.map(b => toResult(b, idByIndex.get(b.index))) })
+  } catch (err) {
+    logger.error(err, 'Kindle import error')
+    res.status(500).json({ error: 'Failed to import the Kindle highlights' })
   }
 })
 

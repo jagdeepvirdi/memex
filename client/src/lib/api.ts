@@ -593,6 +593,44 @@ export function startBookmarkImport(file: File): Promise<BookmarkImportResponse>
   return apiFetch<BookmarkImportResponse>('/ingest/bookmarks', { method: 'POST', body: markdownForm(file, false) })
 }
 
+// ── Kindle highlights import ─────────────────────────────────
+
+export interface KindleEntryResult {
+  index: number
+  title: string
+  author?: string
+  /** Highlights and notes that will be added (or were added). */
+  highlights: number
+  alreadyHad: number
+  status: 'saved' | 'updated' | 'skipped'
+  reason?: 'already-saved' | 'limit-reached'
+  itemId?: string
+}
+
+export interface KindleImportResponse {
+  dryRun: boolean
+  total: number
+  new: number
+  updated: number
+  skipped: number
+  highlightsToAdd: number
+  ignored: number
+  dropped: number
+  max: number
+  saved?: number
+  entries: KindleEntryResult[]
+}
+
+/** Dry run: reads "My Clippings.txt" and reports what would be added. Writes nothing. */
+export function previewKindleImport(file: File): Promise<KindleImportResponse> {
+  return apiFetch<KindleImportResponse>('/ingest/kindle', { method: 'POST', body: markdownForm(file, true) })
+}
+
+/** Saves new books and adds new highlights to books already saved. No AI is called. */
+export function startKindleImport(file: File): Promise<KindleImportResponse> {
+  return apiFetch<KindleImportResponse>('/ingest/kindle', { method: 'POST', body: markdownForm(file, false) })
+}
+
 export interface IngestJobStatus {
   status: 'processing' | 'completed' | 'failed' | 'cancelled' | string
   progress: number
