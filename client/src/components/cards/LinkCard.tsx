@@ -2,7 +2,7 @@ import type { Item, RepoData, DevKnowledgeKind } from '@shared/types'
 import { CardBase, CardTitle, CardFooter, TypeBadge, Muted } from './CardBase'
 import { PriorityBadge } from '../PriorityPicker'
 import { Calendar, Star } from 'lucide-react'
-import { formatCount } from '../../lib/format'
+import { formatCount, plainPreview } from '../../lib/format'
 
 interface Props {
   item: Item
@@ -46,7 +46,7 @@ export default function LinkCard({ item, onClick }: Props) {
   const badgeLabel = devKind ? DEV_KIND_LABEL[devKind] : sourceLabel
 
   const summary = devKind ? (structured.whatItDoes ?? structured.summary) : structured.summary
-  const preview = (summary ?? item.content).trim().replace(/\s+/g, ' ').slice(0, 100)
+  const preview = plainPreview(summary ?? item.content).slice(0, 100)
 
   const hostname = item.sourceUrl
     ? (() => { try { return new URL(item.sourceUrl).hostname.replace('www.', '') } catch { return item.sourceUrl } })()

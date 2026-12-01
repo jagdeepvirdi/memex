@@ -39,3 +39,22 @@ export function monthsSince(iso: string | undefined | null, now: Date = new Date
   if (!Number.isFinite(then)) return undefined
   return Math.max(0, Math.floor((now.getTime() - then) / (86_400_000 * 30)))
 }
+
+/**
+ * A card preview as plain text: Markdown marks (headings, bullets, bold, links, code, quotes) are removed so a summary page or a
+ * pasted README does not show "## " and "**" on a card. Only used for previews; the item's own text is never changed.
+ */
+export function plainPreview(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s+/gm, '')
+    .replace(/^\s{0,3}>\s?/gm, '')
+    .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, '')
+    .replace(/(\*\*|__)(.+?)\1/g, '$2')
+    .replace(/(^|[^\w*])[*_]([^*_\n]+)[*_](?=[^\w*]|$)/g, '$1$2')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+}

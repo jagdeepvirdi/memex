@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatCount, relativeDays, monthsSince } from './format'
+import { formatCount, relativeDays, monthsSince, plainPreview } from './format'
 
 describe('formatCount', () => {
   it.each([
@@ -49,5 +49,22 @@ describe('monthsSince', () => {
   it('is undefined for missing or invalid dates', () => {
     expect(monthsSince(undefined, NOW)).toBeUndefined()
     expect(monthsSince('nope', NOW)).toBeUndefined()
+  })
+})
+
+
+describe('plainPreview', () => {
+  it('removes headings, bullets and emphasis from a summary page', () => {
+    expect(plainPreview('## What the notes say\n\n- Chicken is **marinated** in yoghurt. [1]\n- Pad Thai uses *tamarind*.\n'))
+      .toBe('What the notes say Chicken is marinated in yoghurt. [1] Pad Thai uses tamarind.')
+  })
+  it('keeps link text and drops the address, code marks and quotes', () => {
+    expect(plainPreview('> See [the guide](https://example.com/x) and `npm run dev`')).toBe('See the guide and npm run dev')
+  })
+  it('leaves plain text, snake_case words and a lone asterisk alone', () => {
+    expect(plainPreview('Buy milk_and_eggs, 3 * 4 = 12')).toBe('Buy milk_and_eggs, 3 * 4 = 12')
+  })
+  it('drops fenced code and keeps image alt text', () => {
+    expect(plainPreview('Intro ```js\nconst a = 1\n``` ![diagram](a.png) end')).toBe('Intro diagram end')
   })
 })

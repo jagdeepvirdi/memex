@@ -1,6 +1,7 @@
 import type { Item } from '@shared/types'
 import { CardBase, CardTitle, CardFooter, TypeBadge, Muted } from './CardBase'
 import { Calendar } from 'lucide-react'
+import { plainPreview } from '../../lib/format'
 
 interface Props {
   item: Item
@@ -8,13 +9,14 @@ interface Props {
 }
 
 export default function NoteCard({ item, onClick }: Props) {
+  const contentText = plainPreview(item.content)
   const structuredSummary = (item.structured as Record<string, unknown>)?.summary as string | undefined
   const preview = structuredSummary
     ? structuredSummary.slice(0, 160)
-    : item.content.trim().replace(/\s+/g, ' ').slice(0, 120)
+    : contentText.slice(0, 120)
   const truncated = structuredSummary
     ? structuredSummary.length > 160
-    : item.content.trim().length > 120
+    : contentText.length > 120
 
   const source = item.source !== 'manual' ? item.source : null
 
